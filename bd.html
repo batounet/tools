@@ -251,16 +251,6 @@
             border: 1px solid var(--slate-300);
         }
 
-        /* --- Language toggle --- */
-        .lang-toggle { display: inline-flex; border: 2px solid #000; border-radius: 0.45rem; overflow: hidden; }
-        .lang-btn {
-            font-family: inherit; cursor: pointer; border: none; background: #fff;
-            font-size: 0.7rem; font-weight: 800; padding: 0.2rem 0.55rem; color: var(--slate-600);
-        }
-        .lang-btn + .lang-btn { border-left: 2px solid #000; }
-        .lang-btn.active { background: #000; color: var(--amber-400); }
-        .lang-btn:focus-visible { outline: 2px solid var(--indigo-600); outline-offset: -2px; }
-
         /* --- Sequence --- */
         .seq-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 250px; overflow-y: auto; padding-right: 0.25rem; }
         .seq-item {
@@ -406,15 +396,23 @@
                     </div>
                     <div>
                         <label class="lbl" for="panel-shot">Plan / Cadrage</label>
-                        <select id="panel-shot" class="inp" onchange="updateAll()">
-                            <option value="Plan moyen">Plan Moyen</option>
-                            <option value="Gros plan">Gros Plan</option>
-                            <option value="Plan d'ensemble">Plan d'Ensemble</option>
-                            <option value="Plan à deux">Plan à Deux</option>
-                            <option value="Vue de dos">Vue de dos</option>
-                            <option value="Contre-plongée">Contre-plongée</option>
-                            <option value="Plongée">Plongée</option>
+                        <select id="panel-shot" class="inp" onchange="toggleShotCustom(); updateAll();">
+                            <option value="Plan moyen">Plan Moyen (personnage cadré à mi-corps)</option>
+                            <option value="Gros plan">Gros Plan (visage ou détail, émotion forte)</option>
+                            <option value="Plan d'ensemble">Plan d'Ensemble (décor large, situe la scène)</option>
+                            <option value="Plan à deux">Plan à Deux (deux personnages dans le cadre)</option>
+                            <option value="Vue de dos">Vue de Dos (personnage vu de dos)</option>
+                            <option value="Contre-plongée">Contre-plongée (caméra en bas, effet héroïque/dominant)</option>
+                            <option value="Plongée">Plongée (caméra en haut, effet écrasant/vulnérable)</option>
+                            <option value="Plan italien">Plan Italien (cadré à mi-cuisse, western)</option>
+                            <option value="Plan américain">Plan Américain (cadré aux genoux)</option>
+                            <option value="Très gros plan">Très Gros Plan (un seul détail : œil, main...)</option>
+                            <option value="custom">Personnalisé...</option>
                         </select>
+                    </div>
+                    <div id="shot-custom-container" hidden>
+                        <label class="lbl" for="panel-shot-custom">Décrivez votre cadrage</label>
+                        <input type="text" id="panel-shot-custom" class="inp" placeholder="ex : plan panoramique en légère contre-plongée, caméra à l'épaule" oninput="updateAll()">
                     </div>
                     <div class="box-amber stack-sm">
                         <label class="lbl" style="color:var(--amber-900)">Expressions &amp; Poses par Personnage :</label>
@@ -461,10 +459,6 @@
             <section class="card comic-border stack">
                 <div class="card-head">
                     <h3 class="card-title sm"><svg class="ico ico-amber"><use href="#i-sparkles"/></svg> Prompt Généré</h3>
-                    <div class="lang-toggle" role="group" aria-label="Langue du prompt">
-                        <button type="button" class="lang-btn" data-lang="fr" onclick="setLang('fr')">FR</button>
-                        <button type="button" class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
-                    </div>
                 </div>
 
                 <div id="generated-prompt" class="prompt-box" title="Cliquez pour tout sélectionner">--</div>
@@ -472,7 +466,6 @@
                 <div class="stack-sm">
                     <button class="btn btn-primary" onclick="copyCurrentPrompt()"><svg class="ico"><use href="#i-copy"/></svg> Copier le Prompt</button>
                     <p class="hint">📋 À coller dans le générateur d'images de votre choix (Midjourney, DALL-E, Stable Diffusion, Leonardo...)</p>
-                    <p class="muted-note" id="lang-note"></p>
                 </div>
 
                 <button class="btn btn-dark btn-block" style="padding:.5rem;font-size:.72rem" onclick="savePanelToSequence()"><svg class="ico"><use href="#i-plus-square"/></svg> Enregistrer dans la séquence</button>
@@ -503,7 +496,6 @@
             ));
         }
         function icon(name, cls) { return `<svg class="ico ${cls || ''}"><use href="#i-${name}"/></svg>`; }
-        function t(fr, en) { return promptLang === 'en' ? en : fr; }
 
         // ---------- Data ----------
         const styleBaseOptions = [
@@ -534,16 +526,6 @@
             { id: "opt-pencil",        label: "Effet crayonné visible",              fr: "détails de dessin au crayon",                         en: "visible pencil sketch details",                   checked: false }
         ];
 
-        const shotMap = {
-            'Plan moyen': 'medium shot',
-            'Gros plan': 'close-up shot',
-            "Plan d'ensemble": 'wide establishing shot',
-            'Plan à deux': 'two shot',
-            'Vue de dos': 'back view shot',
-            'Contre-plongée': 'low-angle shot',
-            'Plongée': 'high-angle shot'
-        };
-
         const presetCharacters = [
             { name: "Léo",  age: "adolescent de 17 ans",  face: "cheveux bruns ébouriffés, lunettes rondes", outfit: "manteau beige oversize, écharpe rouge",   expression: "a l'air intrigué",                          active: true },
             { name: "Maya", age: "adolescente de 16 ans", face: "carré roux court, taches de rousseur",      outfit: "sweat à capuche jaune, veste en jean bleue", expression: "pointe quelque chose du doigt avec surprise", active: true }
@@ -553,7 +535,6 @@
         let dialogues = [{ characterName: "Léo", text: "Regarde, qu'est-ce que c'est ?" }];
         let textEnabled = false;
         let savedPanels = [];
-        let promptLang = 'fr';
 
         // ---------- Persistence ----------
         const LS_KEY = 'bd-generator-state-v1';
@@ -566,12 +547,13 @@
                 mainCustom:   document.getElementById('proj-style-main-custom').value,
                 styleCustom:  document.getElementById('proj-style-custom').value,
                 styleChecked: styleOptionsList.map(o => ({ id: o.id, checked: o.checked })),
-                shot:      document.getElementById('panel-shot').value,
+                shot:       document.getElementById('panel-shot').value,
+                shotCustom: document.getElementById('panel-shot-custom').value,
                 action:    document.getElementById('panel-action').value,
                 lighting:  document.getElementById('panel-lighting').value,
                 textEnabled,
                 recitatif: document.getElementById('panel-recitatif').value,
-                promptLang, characters, dialogues, savedPanels
+                characters, dialogues, savedPanels
             };
             try { localStorage.setItem(LS_KEY, JSON.stringify(snap)); } catch (e) { /* quota / private mode */ }
         }
@@ -594,7 +576,6 @@
                     const o = styleOptionsList.find(x => x.id === s.id);
                     if (o) o.checked = !!s.checked;
                 });
-                if (snap.promptLang === 'en' || snap.promptLang === 'fr') promptLang = snap.promptLang;
                 if (typeof snap.textEnabled === 'boolean') textEnabled = snap.textEnabled;
             }
 
@@ -609,6 +590,7 @@
                 setValue('proj-style-main-custom', snap.mainCustom);
                 setValue('proj-style-custom', snap.styleCustom);
                 setValue('panel-shot', snap.shot);
+                setValue('panel-shot-custom', snap.shotCustom);
                 setValue('panel-action', snap.action);
                 setValue('panel-lighting', snap.lighting);
                 setValue('panel-recitatif', snap.recitatif);
@@ -616,8 +598,8 @@
 
             document.getElementById('enable-text-toggle').checked = textEnabled;
             applyTextSectionState();
-            applyLangButtons();
             toggleMainStyleCustom();
+            toggleShotCustom();
 
             ready = true;
             updateAll();
@@ -638,6 +620,11 @@
         function toggleMainStyleCustom() {
             const isCustom = document.getElementById('proj-style').value === 'custom';
             document.getElementById('main-style-custom-container').hidden = !isCustom;
+        }
+
+        function toggleShotCustom() {
+            const isCustom = document.getElementById('panel-shot').value === 'custom';
+            document.getElementById('shot-custom-container').hidden = !isCustom;
         }
 
         function renderStyleCheckboxes() {
@@ -794,20 +781,13 @@
             document.getElementById('text-section-container').classList.toggle('disabled-section', !textEnabled);
         }
 
-        // ---------- Language ----------
-        function setLang(lang) {
-            promptLang = lang;
-            applyLangButtons();
-            updateAll();
-        }
-        function applyLangButtons() {
-            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === promptLang));
-            document.getElementById('lang-note').textContent = promptLang === 'en'
-                ? "La structure du prompt est en anglais ; le texte que vous saisissez reste tel quel."
-                : "Astuce : les modèles d'images comprennent souvent mieux l'anglais (bouton EN).";
+        // ---------- Prompt generation ----------
+        function getCurrentShot() {
+            const sel = document.getElementById('panel-shot').value;
+            if (sel === 'custom') return document.getElementById('panel-shot-custom').value.trim() || 'plan personnalisé';
+            return sel;
         }
 
-        // ---------- Prompt generation ----------
         function getGeneratedPrompt() {
             const key = document.getElementById('proj-style').value;
             const mainCustom = document.getElementById('proj-style-main-custom').value.trim();
@@ -815,13 +795,13 @@
 
             let baseStyle;
             if (key === 'custom') {
-                baseStyle = mainCustom || t('Style de case de bande dessinée', 'comic book panel style');
+                baseStyle = mainCustom || 'Style de case de bande dessinée';
             } else {
                 const o = styleBaseOptions.find(x => x.key === key);
-                baseStyle = o ? o[promptLang] : '';
+                baseStyle = o ? o.fr : '';
             }
 
-            const tokens = styleOptionsList.filter(o => o.checked).map(o => o[promptLang]);
+            const tokens = styleOptionsList.filter(o => o.checked).map(o => o.fr);
             if (styleCustom) tokens.push(styleCustom);
             let fullStyle = baseStyle;
             if (tokens.length) fullStyle = fullStyle ? `${fullStyle}, ${tokens.join(', ')}` : tokens.join(', ');
@@ -830,44 +810,34 @@
             let charChunks;
             if (activeChars.length) {
                 charChunks = activeChars.map(c => {
-                    const name = c.name || t('Personnage', 'Character');
-                    const age = c.age || t('personne', 'person');
-                    if (promptLang === 'en') {
-                        const face = c.face ? ` with ${c.face}` : '';
-                        const outfit = c.outfit ? `, wearing ${c.outfit}` : '';
-                        const expression = c.expression ? `, ${c.expression}` : '';
-                        return `${name}, a ${age}${face}${outfit}${expression}`;
-                    }
+                    const name = c.name || 'Personnage';
+                    const age = c.age || 'personne';
                     const face = c.face ? ` avec ${c.face}` : '';
                     const outfit = c.outfit ? `, portant ${c.outfit}` : '';
                     const expression = c.expression ? `, ${c.expression}` : '';
                     return `${name}, un(e) ${age}${face}${outfit}${expression}`;
                 });
             } else {
-                charChunks = [t("une scène mystérieuse sans personnages principaux", "a mysterious scene with no main characters")];
+                charChunks = ["une scène mystérieuse sans personnages principaux"];
             }
 
-            const shotRaw = document.getElementById('panel-shot').value;
-            const shot = promptLang === 'en' ? (shotMap[shotRaw] || shotRaw) : shotRaw;
+            const shot = getCurrentShot();
             const action = document.getElementById('panel-action').value;
             const lighting = document.getElementById('panel-lighting').value;
 
             const parts = [];
             if (fullStyle) parts.push(fullStyle);
-            parts.push(charChunks.join(t(' ET ', ' AND ')));
+            parts.push(charChunks.join(' ET '));
             if (shot) parts.push(shot);
             if (action) parts.push(action);
             if (lighting) parts.push(lighting);
 
             if (textEnabled) {
                 const recitatif = document.getElementById('panel-recitatif').value.trim();
-                if (recitatif) parts.push(t(`Cartouche de récitatif avec le texte "${recitatif}"`, `narration caption box reading "${recitatif}"`));
+                if (recitatif) parts.push(`Cartouche de récitatif avec le texte "${recitatif}"`);
                 const activeDialogues = dialogues.filter(d => d.text.trim() !== '');
                 if (activeDialogues.length) {
-                    const dialTexts = activeDialogues.map(d => t(
-                        `Bulle de dialogue de ${d.characterName} : "${d.text.trim()}"`,
-                        `speech bubble from ${d.characterName}: "${d.text.trim()}"`
-                    ));
+                    const dialTexts = activeDialogues.map(d => `Bulle de dialogue de ${d.characterName} : "${d.text.trim()}"`);
                     parts.push(dialTexts.join(', '));
                 }
             }
@@ -918,7 +888,7 @@
 
         // ---------- Sequence ----------
         function savePanelToSequence() {
-            savedPanels.push({ shot: document.getElementById('panel-shot').value, prompt: getGeneratedPrompt() });
+            savedPanels.push({ shot: getCurrentShot(), prompt: getGeneratedPrompt() });
             renderSequence();
             saveState();
             showToast("Case ajoutée à la séquence !");
