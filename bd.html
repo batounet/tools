@@ -3,118 +3,410 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
     <title>Générateur de Personnage & Case BD</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <meta name="description" content="Composez des prompts d'illustration cohérents case par case : personnages, cadrage, style graphique et dialogues.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💭</text></svg>">
     <style>
-        .comic-border {
-            border: 3px solid #000;
-            box-shadow: 4px 4px 0px #000;
+        :root {
+            --amber-50:#fffbeb; --amber-100:#fef3c7; --amber-200:#fde68a;
+            --amber-300:#fcd34d; --amber-400:#fbbf24; --amber-900:#78350f;
+            --slate-50:#f8fafc; --slate-100:#f1f5f9; --slate-300:#cbd5e1;
+            --slate-400:#94a3b8; --slate-500:#64748b; --slate-600:#475569;
+            --slate-700:#334155; --slate-900:#0f172a;
+            --purple-100:#f3e8ff; --purple-300:#d8b4fe; --purple-600:#9333ea;
+            --purple-800:#6b21a8; --purple-900:#581c87;
+            --indigo-100:#e0e7ff; --indigo-300:#a5b4fc; --indigo-600:#4f46e5; --indigo-800:#3730a3;
+            --emerald-400:#34d399;
+            --yellow-50:#fefce8; --yellow-300:#fde047; --yellow-400:#facc15;
+            --red-500:#ef4444; --red-600:#dc2626;
         }
-        .comic-border-sm {
-            border: 2px solid #000;
-            box-shadow: 2px 2px 0px #000;
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: var(--amber-50);
+            color: var(--slate-900);
+            min-height: 100vh;
+            padding-bottom: 3rem;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
         }
-        .comic-border-lg {
-            border: 4px solid #000;
-            box-shadow: 6px 6px 0px #000;
+
+        /* --- Comic borders --- */
+        .comic-border    { border: 3px solid #000; box-shadow: 4px 4px 0 #000; }
+        .comic-border-sm { border: 2px solid #000; box-shadow: 2px 2px 0 #000; }
+        .comic-border-lg { border: 4px solid #000; box-shadow: 6px 6px 0 #000; }
+
+        /* --- Icons --- */
+        .ico {
+            width: 1.15em; height: 1.15em; flex: none;
+            stroke: currentColor; fill: none; stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round;
+            vertical-align: -0.18em;
+        }
+        .ico-fill { fill: currentColor; stroke: none; }
+        .ico-purple  { color: var(--purple-600); }
+        .ico-amber   { color: #f59e0b; }
+        .ico-indigo  { color: var(--indigo-600); }
+
+        /* --- Header --- */
+        .site-header {
+            background: var(--amber-400);
+            border-bottom: 4px solid #000;
+            padding: 1rem;
+            position: sticky; top: 0; z-index: 40;
+        }
+        .header-inner {
+            max-width: 72rem; margin: 0 auto;
+            display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+        }
+        .brand { display: flex; align-items: center; gap: 0.75rem; }
+        .logo-badge {
+            background: #000; color: var(--amber-400);
+            padding: 0.4rem 0.55rem; border-radius: 0.5rem;
+            font-weight: 900; font-size: 1.25rem; border: 2px solid #000;
+        }
+        .brand h1 {
+            margin: 0; font-size: 1.25rem; font-weight: 900;
+            text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.1;
+        }
+        .brand p { margin: 0; font-size: 0.72rem; font-weight: 700; color: rgba(0,0,0,.7); }
+        .back-link {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            font-size: 0.75rem; font-weight: 800; text-transform: uppercase;
+            color: #000; text-decoration: none;
+            background: #fff; border: 2px solid #000; box-shadow: 2px 2px 0 #000;
+            padding: 0.4rem 0.7rem; border-radius: 0.5rem; white-space: nowrap;
+        }
+        .back-link:hover { background: var(--amber-200); }
+        @media (min-width: 768px) { .brand h1 { font-size: 1.5rem; } }
+
+        /* --- Layout --- */
+        .main {
+            max-width: 72rem; margin: 0 auto; padding: 1rem;
+            display: grid; grid-template-columns: 1fr; gap: 1.5rem;
+        }
+        @media (min-width: 768px) { .main { padding: 1.5rem; } }
+        @media (min-width: 1024px) { .main { grid-template-columns: 7fr 5fr; align-items: start; } }
+        .col { display: flex; flex-direction: column; gap: 1.5rem; }
+        @media (min-width: 1024px) { .col-right { position: sticky; top: 6rem; } }
+
+        /* --- Cards --- */
+        .card { background: #fff; border-radius: 0.75rem; padding: 1.25rem; }
+        .card-head {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 0.5rem; margin-bottom: 1rem;
+            border-bottom: 2px solid #000; padding-bottom: 0.5rem;
+        }
+        .card-title {
+            margin: 0; font-size: 1.05rem; font-weight: 900; text-transform: uppercase;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .card-title.sm { font-size: 0.95rem; }
+        .card-title.xs { font-size: 0.72rem; color: var(--slate-700); }
+
+        .tag {
+            font-size: 0.68rem; font-weight: 700; padding: 0.1rem 0.5rem;
+            border-radius: 0.35rem; border: 1px solid; white-space: nowrap;
+        }
+        .tag-purple { background: var(--purple-100); color: var(--purple-800); border-color: var(--purple-300); }
+        .tag-indigo { background: var(--indigo-100); color: var(--indigo-800); border-color: var(--indigo-300); }
+        .tag-amber  { background: var(--amber-200); color: var(--amber-900); border-color: var(--amber-400); }
+
+        .stack { display: flex; flex-direction: column; gap: 1rem; }
+        .stack-sm { display: flex; flex-direction: column; gap: 0.5rem; }
+
+        /* --- Form controls --- */
+        .lbl {
+            display: block; font-size: 0.7rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.3rem;
+        }
+        .lbl-xs { font-size: 0.62rem; margin-bottom: 0.15rem; }
+        .inp {
+            width: 100%; padding: 0.5rem; border: 2px solid #000; border-radius: 0.5rem;
+            font-size: 0.82rem; background: var(--slate-50); font-family: inherit; color: inherit;
+        }
+        .inp:focus { background: #fff; outline: 2px solid var(--indigo-600); outline-offset: 1px; }
+        .inp-sm { padding: 0.4rem; border-width: 1px; font-size: 0.75rem; background: #fff; }
+        select.inp { font-weight: 600; }
+        textarea.inp { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: vertical; }
+
+        /* --- Style detail checkboxes --- */
+        .style-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem;
+            padding: 0.75rem; background: var(--slate-50); border: 2px solid #000; border-radius: 0.5rem;
+        }
+        @media (min-width: 640px) { .style-grid { grid-template-columns: repeat(3, 1fr); } }
+        .style-grid label {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            font-size: 0.75rem; font-weight: 600; cursor: pointer; user-select: none;
+        }
+        .style-grid label:hover { color: var(--purple-900); }
+        .style-grid input { width: 0.9rem; height: 0.9rem; accent-color: var(--purple-600); }
+
+        /* --- Character cards --- */
+        .char-card {
+            padding: 0.85rem; background: var(--slate-50);
+            border: 2px solid #000; border-radius: 0.5rem;
+            display: flex; flex-direction: column; gap: 0.5rem;
+        }
+        .char-card-head {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--slate-300); padding-bottom: 0.4rem;
+        }
+        .char-num {
+            font-weight: 800; font-size: 0.7rem; padding: 0.15rem 0.5rem;
+            background: var(--amber-200); color: var(--amber-900);
+            border: 1px solid var(--amber-400); border-radius: 0.35rem;
+        }
+        .char-grid { display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
+        @media (min-width: 640px) { .char-grid { grid-template-columns: 1fr 1fr; } }
+
+        /* --- Buttons --- */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+            font-family: inherit; cursor: pointer; border-radius: 0.5rem;
+            font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
+            border: 2px solid #000; box-shadow: 2px 2px 0 #000; background: #fff; color: #000;
+            transition: transform 0.08s ease, background 0.15s ease;
+        }
+        .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
+        .btn:focus-visible { outline: 3px solid var(--indigo-600); outline-offset: 2px; }
+        .btn-xs { font-size: 0.7rem; padding: 0.3rem 0.6rem; }
+        .btn-amber { background: var(--amber-400); }
+        .btn-amber:hover { background: var(--amber-300); }
+        .btn-amber-lt { background: var(--amber-300); }
+        .btn-amber-lt:hover { background: var(--amber-400); }
+        .btn-dark { background: #000; color: var(--amber-400); }
+        .btn-dark:hover { background: var(--slate-700); }
+        .btn-primary {
+            width: 100%; border-width: 4px; box-shadow: 6px 6px 0 #000;
+            background: var(--yellow-300); font-weight: 900; font-size: 0.85rem;
+            padding: 0.85rem 1rem; border-radius: 0.75rem; letter-spacing: 0.03em;
+        }
+        .btn-primary:hover { background: var(--yellow-400); }
+        .btn-primary:active { transform: translate(1.5px, 1.5px); box-shadow: 3px 3px 0 #000; }
+        .btn-block { width: 100%; }
+        .btn-link { background: none; border: none; box-shadow: none; padding: 0.15rem; color: var(--red-600); font-weight: 700; font-size: 0.7rem; }
+        .btn-link:hover { text-decoration: underline; }
+        .btn-icon { background: none; border: none; box-shadow: none; padding: 0.2rem; cursor: pointer; color: var(--slate-600); }
+        .btn-icon:hover { color: var(--slate-900); }
+        .btn-icon.danger { color: var(--red-500); }
+        .btn-icon.danger:hover { color: var(--red-600); }
+        .btn-icon.copy { color: var(--indigo-600); }
+
+        /* --- Active characters chips --- */
+        .chip-row {
+            display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem;
+            background: var(--slate-50); border: 2px solid #000; border-radius: 0.5rem; min-height: 42px;
+        }
+        .chip {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            padding: 0.25rem 0.6rem; border: 2px solid #000; border-radius: 0.4rem;
+            font-size: 0.75rem; font-weight: 700; cursor: pointer; user-select: none;
+            background: var(--slate-100); color: var(--slate-500);
+        }
+        .chip.active { background: var(--amber-300); color: #000; }
+        .chip:focus-within { outline: 3px solid var(--indigo-600); outline-offset: 2px; }
+
+        /* --- Expressions & dialogues rows --- */
+        .box-amber { padding: 0.75rem; background: rgba(254,243,199,.5); border: 2px solid #000; border-radius: 0.5rem; }
+        .row {
+            display: flex; align-items: center; gap: 0.5rem;
+            background: #fff; padding: 0.5rem; border: 1px solid #000; border-radius: 0.4rem;
+        }
+        .row.slate { background: var(--slate-100); padding: 0.4rem; }
+        .name-pill {
+            font-size: 0.72rem; font-weight: 800; min-width: 78px; max-width: 110px;
+            background: var(--amber-200); padding: 0.25rem 0.5rem;
+            border: 1px solid #000; border-radius: 0.35rem;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+
+        /* --- Toggle bar --- */
+        .toggle-bar {
+            display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+            background: var(--amber-100); padding: 0.6rem; border: 2px solid #000; border-radius: 0.5rem;
+        }
+        .toggle-bar label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.72rem; font-weight: 900; text-transform: uppercase; cursor: pointer; user-select: none; }
+        .toggle-bar input { width: 1rem; height: 1rem; accent-color: #d97706; }
+        .disabled-section { opacity: 0.5; pointer-events: none; transition: opacity 0.2s ease; }
+
+        .divider-top { padding-top: 1rem; border-top: 2px solid #000; }
+
+        /* --- Prompt output --- */
+        .prompt-box {
+            background: var(--slate-900); color: var(--emerald-400);
+            padding: 0.9rem; border-radius: 0.5rem; border: 2px solid #000;
+            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+            font-size: 0.78rem; line-height: 1.6; min-height: 100px;
+            white-space: pre-wrap; word-break: break-word; user-select: all;
+        }
+        .hint {
+            text-align: center; font-size: 0.7rem; font-weight: 800; color: var(--slate-600);
+            background: var(--slate-100); padding: 0.4rem 0.5rem; border-radius: 0.5rem;
+            border: 1px solid var(--slate-300);
+        }
+
+        /* --- Language toggle --- */
+        .lang-toggle { display: inline-flex; border: 2px solid #000; border-radius: 0.45rem; overflow: hidden; }
+        .lang-btn {
+            font-family: inherit; cursor: pointer; border: none; background: #fff;
+            font-size: 0.7rem; font-weight: 800; padding: 0.2rem 0.55rem; color: var(--slate-600);
+        }
+        .lang-btn + .lang-btn { border-left: 2px solid #000; }
+        .lang-btn.active { background: #000; color: var(--amber-400); }
+        .lang-btn:focus-visible { outline: 2px solid var(--indigo-600); outline-offset: -2px; }
+
+        /* --- Sequence --- */
+        .seq-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 250px; overflow-y: auto; padding-right: 0.25rem; }
+        .seq-item {
+            background: var(--slate-50); padding: 0.5rem; border: 1px solid var(--slate-300);
+            border-radius: 0.4rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+        }
+        .seq-item .meta { min-width: 0; }
+        .seq-item .meta strong { font-size: 0.75rem; }
+        .seq-item .meta p { margin: 0; font-size: 0.66rem; color: var(--slate-500); font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .empty { font-size: 0.75rem; color: var(--slate-400); font-style: italic; text-align: center; padding: 1rem 0; margin: 0; }
+        .seq-actions { display: flex; align-items: center; gap: 0.5rem; }
+
+        /* --- Toast --- */
+        .toast {
+            position: fixed; bottom: 1.25rem; right: 1.25rem; z-index: 50;
+            background: #000; color: var(--amber-400); font-weight: 700;
+            padding: 0.75rem 1rem; border-radius: 0.5rem; border: 2px solid var(--amber-400);
+            box-shadow: 0 8px 24px rgba(0,0,0,.35);
+            display: flex; align-items: center; gap: 0.5rem;
+            transform: translateY(5rem); opacity: 0; transition: all 0.3s ease; pointer-events: none;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        /* --- Utilities --- */
+        .sr-only {
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+            overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+        }
+        .grow { flex: 1 1 auto; min-width: 0; }
+        .muted-note { font-size: 0.68rem; color: var(--slate-500); }
+
+        @media (prefers-reduced-motion: reduce) {
+            .btn, .toast, .disabled-section { transition: none; }
         }
     </style>
 </head>
-<body class="bg-amber-50 text-slate-900 min-h-screen pb-12 font-sans">
+<body>
 
-    <header class="bg-amber-400 border-b-4 border-black p-4 sticky top-0 z-40">
-        <div class="max-w-6xl mx-auto flex justify-between items-center">
-            <div class="flex items-center space-x-3">
-                <span class="bg-black text-amber-400 p-2 rounded-lg font-black text-xl border-2 border-black">BD</span>
+    <!-- Icon sprite -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <symbol id="i-palette" viewBox="0 0 24 24">
+            <circle cx="13.5" cy="6.5" r=".9" class="ico-fill"/><circle cx="17.5" cy="10.5" r=".9" class="ico-fill"/>
+            <circle cx="8.5" cy="7.5" r=".9" class="ico-fill"/><circle cx="6.5" cy="12.5" r=".9" class="ico-fill"/>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+        </symbol>
+        <symbol id="i-users" viewBox="0 0 24 24">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+        <symbol id="i-camera" viewBox="0 0 24 24">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
+        </symbol>
+        <symbol id="i-sparkles" viewBox="0 0 24 24">
+            <path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/>
+            <path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>
+        </symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+            <rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+        </symbol>
+        <symbol id="i-plus-square" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24">
+            <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
+            <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/>
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24">
+            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+            <line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>
+        </symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+        <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    </svg>
+
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="brand">
+                <span class="logo-badge">BD</span>
                 <div>
-                    <h1 class="text-xl md:text-2xl font-black uppercase tracking-wide text-black leading-tight">Générateur Persos & Case BD</h1>
-                    <p class="text-xs font-bold text-black/70">Créez des prompts multi-personnages cohérents case par case</p>
+                    <h1>Générateur Persos &amp; Case BD</h1>
+                    <p>Créez des prompts multi-personnages cohérents case par case</p>
                 </div>
             </div>
+            <a class="back-link" href="index.html"><svg class="ico"><use href="#i-arrow-left"/></svg> Outils</a>
         </div>
     </header>
 
-    <div id="toast" class="fixed bottom-5 right-5 bg-black text-amber-400 font-bold px-4 py-3 rounded-lg border-2 border-amber-400 shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center">
-        <i data-lucide="check-circle-2" class="w-5 h-5 mr-2"></i>
+    <div id="toast" class="toast" role="status" aria-live="polite">
+        <svg class="ico"><use href="#i-check"/></svg>
         <span id="toast-message">Prompt copié !</span>
     </div>
 
-    <main class="max-w-6xl mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <main class="main">
 
-        <div class="lg:col-span-7 space-y-6">
+        <div class="col col-left">
 
-            <div class="bg-white p-5 rounded-xl comic-border">
-                <div class="flex justify-between items-center mb-4 border-b-2 border-black pb-2">
-                    <h2 class="text-lg font-black uppercase flex items-center">
-                        <i data-lucide="palette" class="mr-2 text-purple-600"></i> 0. Style Graphique BD (Projet)
-                    </h2>
-                    <span class="text-xs bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded border border-purple-300">Global</span>
+            <!-- 0. Style -->
+            <section class="card comic-border">
+                <div class="card-head">
+                    <h2 class="card-title"><svg class="ico ico-purple"><use href="#i-palette"/></svg> 0. Style Graphique BD</h2>
+                    <span class="tag tag-purple">Global</span>
                 </div>
-
-                <div class="space-y-4">
+                <div class="stack">
                     <div>
-                        <label class="block text-xs font-bold uppercase mb-1">Style de Dessin Principal</label>
-                        <select id="proj-style" onchange="toggleMainStyleCustom(); updateAll();" class="w-full p-2 border-2 border-black rounded-lg text-sm bg-slate-50 font-medium focus:bg-white">
-                            <option value="Case de bande dessinée, style ligne claire, BD franco-belge, traits d'encre nets, couleurs en aplat">BD Franco-Belge (Ligne Claire)</option>
-                            <option value="Case de manga, style shonen japonais, trames, ombrages dynamiques à l'encre, noir et blanc">Manga Shonen (Noir & Blanc)</option>
-                            <option value="Case de comics, style comics américain des années 90, contours très marqués, couleurs vibrantes">Comics Américain (Rétro)</option>
-                            <option value="Case de webtoon, peinture numérique vibrante, éclairage doux">Webtoon Moderne</option>
-                            <option value="custom">Personnalisé...</option>
-                        </select>
+                        <label class="lbl" for="proj-style">Style de Dessin Principal</label>
+                        <select id="proj-style" class="inp" onchange="toggleMainStyleCustom(); updateAll();"></select>
                     </div>
-
-                    <div id="main-style-custom-container" class="hidden">
-                        <label class="block text-xs font-bold uppercase mb-1 text-purple-900">Précisez le style principal personnalisé</label>
-                        <input type="text" id="proj-style-main-custom" placeholder="ex : Case de BD dark fantasy, style encre gothique" oninput="updateAll()" class="w-full p-2 border-2 border-black rounded-lg text-sm bg-purple-50 focus:bg-white font-medium">
+                    <div id="main-style-custom-container" hidden>
+                        <label class="lbl" for="proj-style-main-custom" style="color:var(--purple-900)">Précisez le style principal personnalisé</label>
+                        <input type="text" id="proj-style-main-custom" class="inp" placeholder="ex : Case de BD dark fantasy, style encre gothique" oninput="updateAll()">
                     </div>
-
                     <div>
-                        <label class="block text-xs font-bold uppercase mb-2">Détails de Style (Cochez plusieurs options) :</label>
-                        <div id="style-checkboxes-container" class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 bg-slate-50 border-2 border-black rounded-lg">
-                            </div>
+                        <label class="lbl">Détails de Style (cochez plusieurs options) :</label>
+                        <div id="style-checkboxes-container" class="style-grid"></div>
                     </div>
-
                     <div>
-                        <label class="block text-xs font-bold uppercase mb-1">Autre détail de style complémentaire (facultatif)</label>
-                        <input type="text" id="proj-style-custom" placeholder="ex : effet peinture à l'huile, éclairage néon futuriste" oninput="updateAll()" class="w-full p-2 border-2 border-black rounded-lg text-sm bg-slate-50 focus:bg-white">
+                        <label class="lbl" for="proj-style-custom">Autre détail de style complémentaire (facultatif)</label>
+                        <input type="text" id="proj-style-custom" class="inp" placeholder="ex : effet peinture à l'huile, éclairage néon futuriste" oninput="updateAll()">
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div class="bg-white p-5 rounded-xl comic-border">
-                <div class="flex justify-between items-center mb-4 border-b-2 border-black pb-2">
-                    <h2 class="text-lg font-black uppercase flex items-center">
-                        <i data-lucide="users" class="mr-2 text-amber-500"></i> 1. ADN des Personnages
-                    </h2>
-                    <button onclick="addCharacter()" class="comic-border-sm bg-amber-400 hover:bg-amber-300 text-black px-2.5 py-1 rounded text-xs font-bold flex items-center">
-                        <i data-lucide="plus" class="w-3.5 h-3.5 mr-1"></i> Ajouter un Personnage
-                    </button>
+            <!-- 1. Characters -->
+            <section class="card comic-border">
+                <div class="card-head">
+                    <h2 class="card-title"><svg class="ico ico-amber"><use href="#i-users"/></svg> 1. ADN des Personnages</h2>
+                    <button class="btn btn-amber btn-xs" onclick="addCharacter()"><svg class="ico"><use href="#i-plus"/></svg> Ajouter</button>
                 </div>
+                <div id="characters-container" class="stack"></div>
+            </section>
 
-                <div id="characters-container" class="space-y-4">
-                    </div>
-            </div>
-
-            <div class="bg-white p-5 rounded-xl comic-border">
-                <div class="flex justify-between items-center mb-4 border-b-2 border-black pb-2">
-                    <h2 class="text-lg font-black uppercase flex items-center">
-                        <i data-lucide="camera" class="mr-2 text-indigo-600"></i> 2. Configuration de la Case
-                    </h2>
-                    <span class="text-xs bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded border border-indigo-300">Variable</span>
+            <!-- 2. Panel -->
+            <section class="card comic-border">
+                <div class="card-head">
+                    <h2 class="card-title"><svg class="ico ico-indigo"><use href="#i-camera"/></svg> 2. Configuration de la Case</h2>
+                    <span class="tag tag-indigo">Variable</span>
                 </div>
-
-                <div class="space-y-4">
-
+                <div class="stack">
                     <div>
-                        <label class="block text-xs font-bold uppercase mb-1.5">Personnages présents dans la case :</label>
-                        <div id="active-characters-selector" class="flex flex-wrap gap-2 p-2.5 bg-slate-50 border-2 border-black rounded-lg min-h-[42px]">
-                            </div>
+                        <label class="lbl">Personnages présents dans la case :</label>
+                        <div id="active-characters-selector" class="chip-row"></div>
                     </div>
-
                     <div>
-                        <label class="block text-xs font-bold uppercase mb-1">Plan / Cadrage</label>
-                        <select id="panel-shot" onchange="updateAll()" class="w-full p-2 border-2 border-black rounded-lg text-sm font-medium">
+                        <label class="lbl" for="panel-shot">Plan / Cadrage</label>
+                        <select id="panel-shot" class="inp" onchange="updateAll()">
                             <option value="Plan moyen">Plan Moyen</option>
                             <option value="Gros plan">Gros Plan</option>
                             <option value="Plan d'ensemble">Plan d'Ensemble</option>
@@ -124,226 +416,250 @@
                             <option value="Plongée">Plongée</option>
                         </select>
                     </div>
-
-                    <div class="p-3 bg-amber-50/60 border-2 border-black rounded-lg space-y-2">
-                        <label class="block text-xs font-bold uppercase text-amber-900">
-                            Expressions & Poses par Personnage :
-                        </label>
-                        <div id="character-expressions-container" class="space-y-2">
-                            </div>
+                    <div class="box-amber stack-sm">
+                        <label class="lbl" style="color:var(--amber-900)">Expressions &amp; Poses par Personnage :</label>
+                        <div id="character-expressions-container" class="stack-sm"></div>
                     </div>
-
                     <div>
-                        <label class="block text-xs font-bold uppercase mb-1">Action & Décor</label>
-                        <textarea id="panel-action" rows="2" oninput="updateAll()" placeholder="ex : debout dans une bibliothèque poussiéreuse entourée de vieilles étagères en bois" class="w-full p-2 border-2 border-black rounded-lg text-sm font-mono">debout dans une bibliothèque poussiéreuse avec des étagères en bois</textarea>
+                        <label class="lbl" for="panel-action">Action &amp; Décor</label>
+                        <textarea id="panel-action" class="inp" rows="2" oninput="updateAll()" placeholder="ex : debout dans une bibliothèque poussiéreuse entourée de vieilles étagères en bois">debout dans une bibliothèque poussiéreuse avec des étagères en bois</textarea>
                     </div>
-
                     <div>
-                        <label class="block text-xs font-bold uppercase mb-1">Éclairage / Lumière</label>
-                        <input type="text" id="panel-lighting" value="éclairage chaud et chaleureux" oninput="updateAll()" placeholder="ex : écran bleu lumineux, ombres dramatiques" class="w-full p-2 border-2 border-black rounded-lg text-sm">
+                        <label class="lbl" for="panel-lighting">Éclairage / Lumière</label>
+                        <input type="text" id="panel-lighting" class="inp" value="éclairage chaud et chaleureux" oninput="updateAll()" placeholder="ex : écran bleu lumineux, ombres dramatiques">
                     </div>
 
-                    <div class="pt-4 border-t-2 border-black space-y-3">
-                        <div class="flex items-center justify-between bg-amber-100 p-2.5 rounded-lg border-2 border-black">
-                            <label class="inline-flex items-center font-black text-xs uppercase cursor-pointer select-none">
-                                <input type="checkbox" id="enable-text-toggle" onchange="toggleTextSection()" class="w-4 h-4 text-amber-600 rounded border-black focus:ring-amber-500 mr-2">
-                                Activer le texte (Cartouche & Dialogues)
+                    <div class="divider-top stack-sm">
+                        <div class="toggle-bar">
+                            <label for="enable-text-toggle">
+                                <input type="checkbox" id="enable-text-toggle" onchange="toggleTextSection()">
+                                Activer le texte (Cartouche &amp; Dialogues)
                             </label>
-                            <span class="text-[10px] font-bold text-amber-800 bg-amber-200 px-2 py-0.5 rounded border border-amber-400">Optionnel</span>
+                            <span class="tag tag-amber">Optionnel</span>
                         </div>
-
-                        <div id="text-section-container" class="space-y-3 opacity-50 pointer-events-none transition-all duration-200">
+                        <div id="text-section-container" class="stack-sm disabled-section">
                             <div>
-                                <label class="block text-xs font-bold uppercase mb-1">Cartouche (Récitatif de narration)</label>
-                                <input type="text" id="panel-recitatif" value="Le manoir abandonné..." oninput="updateAll()" placeholder="ex : Plus tard ce soir-là..." class="w-full p-2 border-2 border-black rounded-lg text-sm bg-yellow-50">
+                                <label class="lbl" for="panel-recitatif">Cartouche (Récitatif de narration)</label>
+                                <input type="text" id="panel-recitatif" class="inp" style="background:var(--yellow-50)" value="Le manoir abandonné..." oninput="updateAll()" placeholder="ex : Plus tard ce soir-là...">
                             </div>
-
-                            <div class="space-y-2">
-                                <div class="flex justify-between items-center">
-                                    <label class="block text-xs font-bold uppercase">Bulles de dialogue par personnage :</label>
-                                    <button onclick="addDialogueLine()" class="comic-border-sm bg-amber-300 hover:bg-amber-400 text-black px-2 py-0.5 rounded text-xs font-bold flex items-center">
-                                        <i data-lucide="plus" class="w-3 h-3 mr-1"></i> Ajouter un dialogue
-                                    </button>
+                            <div class="stack-sm">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem">
+                                    <label class="lbl" style="margin:0">Bulles de dialogue par personnage :</label>
+                                    <button class="btn btn-amber-lt btn-xs" onclick="addDialogueLine()"><svg class="ico"><use href="#i-plus"/></svg> Dialogue</button>
                                 </div>
-                                <div id="dialogues-list-container" class="space-y-2">
-                                    </div>
+                                <div id="dialogues-list-container" class="stack-sm"></div>
                             </div>
                         </div>
                     </div>
-
                 </div>
-            </div>
-
+            </section>
         </div>
 
-        <div class="lg:col-span-5 space-y-6">
+        <div class="col col-right">
 
-            <div class="bg-white p-5 rounded-xl comic-border space-y-4">
-                <div class="flex justify-between items-center border-b-2 border-black pb-2">
-                    <h3 class="font-black uppercase text-base flex items-center">
-                        <i data-lucide="sparkles" class="mr-2 text-amber-500"></i> Prompt Case Généré
-                    </h3>
+            <!-- Output -->
+            <section class="card comic-border stack">
+                <div class="card-head">
+                    <h3 class="card-title sm"><svg class="ico ico-amber"><use href="#i-sparkles"/></svg> Prompt Généré</h3>
+                    <div class="lang-toggle" role="group" aria-label="Langue du prompt">
+                        <button type="button" class="lang-btn" data-lang="fr" onclick="setLang('fr')">FR</button>
+                        <button type="button" class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
+                    </div>
                 </div>
 
-                <div id="generated-prompt" class="bg-slate-900 text-emerald-400 p-3.5 rounded-lg text-xs font-mono break-words border-2 border-black leading-relaxed min-h-[100px] select-all cursor-pointer">
-                    --
+                <div id="generated-prompt" class="prompt-box" title="Cliquez pour tout sélectionner">--</div>
+
+                <div class="stack-sm">
+                    <button class="btn btn-primary" onclick="copyCurrentPrompt()"><svg class="ico"><use href="#i-copy"/></svg> Copier le Prompt</button>
+                    <p class="hint">📋 À coller dans le générateur d'images de votre choix (Midjourney, DALL-E, Stable Diffusion, Leonardo...)</p>
+                    <p class="muted-note" id="lang-note"></p>
                 </div>
 
-                <div class="space-y-2 pt-1">
-                    <button onclick="copyCurrentPrompt()" class="w-full comic-border-lg bg-yellow-300 hover:bg-yellow-400 active:translate-y-0.5 active:translate-x-0.5 text-black font-black py-3.5 px-4 rounded-xl text-sm uppercase tracking-wider flex justify-center items-center gap-2 transition-all transform hover:-translate-y-0.5">
-                        <i data-lucide="copy" class="w-5 h-5 text-black"></i> Copier le Prompt
-                    </button>
-                    <p class="text-center text-[11px] font-extrabold text-slate-600 bg-slate-100 py-1.5 px-2 rounded-lg border border-slate-300">
-                        📋 À coller dans le générateur d'images de votre choix (Midjourney, DALL-E, Stable Diffusion, Leonardo...)
-                    </p>
+                <button class="btn btn-dark btn-block" style="padding:.5rem;font-size:.72rem" onclick="savePanelToSequence()"><svg class="ico"><use href="#i-plus-square"/></svg> Enregistrer dans la séquence</button>
+            </section>
+
+            <!-- Sequence -->
+            <section class="card comic-border stack-sm">
+                <div class="card-head">
+                    <h3 class="card-title xs"><svg class="ico"><use href="#i-layers"/></svg> Séquence (<span id="saved-count">0</span>)</h3>
+                    <div class="seq-actions">
+                        <button class="btn-icon copy" title="Tout copier" onclick="copyAllPrompts()"><svg class="ico"><use href="#i-copy"/></svg></button>
+                        <button class="btn-icon" title="Télécharger en .txt" onclick="downloadSequence()"><svg class="ico"><use href="#i-download"/></svg></button>
+                        <button class="btn-link" onclick="clearSequence()">Vider</button>
+                    </div>
                 </div>
-
-                <button onclick="savePanelToSequence()" class="w-full comic-border-sm bg-black text-amber-400 hover:bg-slate-800 font-bold py-2 rounded-lg text-xs uppercase tracking-wider flex justify-center items-center transition">
-                    <i data-lucide="plus-square" class="w-4 h-4 mr-2"></i> Enregistrer dans la séquence
-                </button>
-            </div>
-
-            <div class="bg-white p-4 rounded-xl comic-border space-y-3">
-                <div class="flex justify-between items-center border-b-2 border-black pb-2">
-                    <h3 class="font-black uppercase text-xs text-slate-700 flex items-center">
-                        <i data-lucide="layers" class="mr-1"></i> Séquence de Cases (<span id="saved-count">0</span>)
-                    </h3>
-                    <button onclick="clearSequence()" class="text-[10px] text-red-600 font-bold hover:underline">Vider</button>
+                <div id="saved-panels-list" class="seq-list">
+                    <p class="empty">Aucune case enregistrée pour l'instant.</p>
                 </div>
-
-                <div id="saved-panels-list" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
-                    <p class="text-xs text-slate-400 italic text-center py-4">Aucune case enregistrée pour l'instant.</p>
-                </div>
-            </div>
-
+            </section>
         </div>
-
     </main>
 
     <script>
-        // Options de style
+        // ---------- Helpers ----------
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+                { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
+            ));
+        }
+        function icon(name, cls) { return `<svg class="ico ${cls || ''}"><use href="#i-${name}"/></svg>`; }
+        function t(fr, en) { return promptLang === 'en' ? en : fr; }
+
+        // ---------- Data ----------
+        const styleBaseOptions = [
+            { key: 'ligne-claire', label: 'BD Franco-Belge (Ligne Claire)',
+              fr: "Case de bande dessinée, style ligne claire, BD franco-belge, traits d'encre nets, couleurs en aplat",
+              en: "comic book panel, ligne claire style, Franco-Belgian bande dessinée, clean crisp ink lines, flat colors" },
+            { key: 'manga', label: 'Manga Shonen (Noir & Blanc)',
+              fr: "Case de manga, style shonen japonais, trames, ombrages dynamiques à l'encre, noir et blanc",
+              en: "manga panel, Japanese shonen style, screentones, dynamic ink shading, black and white" },
+            { key: 'comics', label: 'Comics Américain (Rétro)',
+              fr: "Case de comics, style comics américain des années 90, contours très marqués, couleurs vibrantes",
+              en: "comic book panel, 1990s American comics style, heavy bold outlines, vibrant colors" },
+            { key: 'webtoon', label: 'Webtoon Moderne',
+              fr: "Case de webtoon, peinture numérique vibrante, éclairage doux",
+              en: "webtoon panel, vibrant digital painting, soft lighting" },
+            { key: 'custom', label: 'Personnalisé...' }
+        ];
+
         const styleOptionsList = [
-            { id: "opt-watercolor", label: "Couleurs aquarelle", promptFr: "texture aquarelle", checked: false },
-            { id: "opt-hatching", label: "Hachures / Ombrages à l'encre", promptFr: "hachures détaillées à l'encre", checked: true },
-            { id: "opt-retro", label: "Palette de couleurs rétro", promptFr: "palette de couleurs rétro", checked: true },
-            { id: "opt-bold-lines", label: "Traits noirs très appuyés", promptFr: "contours noirs très marqués", checked: false },
-            { id: "opt-noir", label: "Ambiance film noir / sombres contrastes", promptFr: "éclairage dramatique film noir avec ombres profondes", checked: false },
-            { id: "opt-screentone", label: "Trames de manga (Screentone)", promptFr: "motif de trames manga", checked: false },
-            { id: "opt-grained-paper", label: "Effet papier grainé vintage", promptFr: "texture papier vintage", checked: false },
-            { id: "opt-flat-color", label: "Aplats de couleurs vives", promptFr: "couleurs vives en aplat", checked: false },
-            { id: "opt-pencil", label: "Effet crayonné visible", promptFr: "détails de dessin au crayon", checked: false }
+            { id: "opt-watercolor",    label: "Couleurs aquarelle",                  fr: "texture aquarelle",                                   en: "watercolor texture",                              checked: false },
+            { id: "opt-hatching",      label: "Hachures / Ombrages à l'encre",       fr: "hachures détaillées à l'encre",                       en: "detailed ink hatching",                           checked: true },
+            { id: "opt-retro",         label: "Palette de couleurs rétro",           fr: "palette de couleurs rétro",                           en: "retro color palette",                             checked: true },
+            { id: "opt-bold-lines",    label: "Traits noirs très appuyés",           fr: "contours noirs très marqués",                         en: "bold heavy black outlines",                       checked: false },
+            { id: "opt-noir",          label: "Ambiance film noir",                  fr: "éclairage dramatique film noir avec ombres profondes", en: "dramatic film noir lighting with deep shadows",  checked: false },
+            { id: "opt-screentone",    label: "Trames de manga (Screentone)",        fr: "motif de trames manga",                               en: "manga screentone pattern",                        checked: false },
+            { id: "opt-grained-paper", label: "Papier grainé vintage",               fr: "texture papier vintage",                              en: "vintage grained paper texture",                   checked: false },
+            { id: "opt-flat-color",    label: "Aplats de couleurs vives",            fr: "couleurs vives en aplat",                             en: "vivid flat colors",                               checked: false },
+            { id: "opt-pencil",        label: "Effet crayonné visible",              fr: "détails de dessin au crayon",                         en: "visible pencil sketch details",                   checked: false }
         ];
 
-        // Banques de données pour les personnages
+        const shotMap = {
+            'Plan moyen': 'medium shot',
+            'Gros plan': 'close-up shot',
+            "Plan d'ensemble": 'wide establishing shot',
+            'Plan à deux': 'two shot',
+            'Vue de dos': 'back view shot',
+            'Contre-plongée': 'low-angle shot',
+            'Plongée': 'high-angle shot'
+        };
+
         const presetCharacters = [
-            {
-                name: "Léo",
-                age: "adolescent de 17 ans",
-                face: "cheveux bruns ébouriffés, lunettes rondes",
-                outfit: "manteau beige oversize, écharpe rouge",
-                expression: "a l'air intrigué",
-                active: true
-            },
-            {
-                name: "Maya",
-                age: "adolescente de 16 ans",
-                face: "carré roux court, taches de rousseur",
-                outfit: "sweat à capuche jaune, veste en jean bleue",
-                expression: "pointe quelque chose du doigt avec surprise",
-                active: true
-            }
+            { name: "Léo",  age: "adolescent de 17 ans",  face: "cheveux bruns ébouriffés, lunettes rondes", outfit: "manteau beige oversize, écharpe rouge",   expression: "a l'air intrigué",                          active: true },
+            { name: "Maya", age: "adolescente de 16 ans", face: "carré roux court, taches de rousseur",      outfit: "sweat à capuche jaune, veste en jean bleue", expression: "pointe quelque chose du doigt avec surprise", active: true }
         ];
 
-        let characters = [...presetCharacters];
-        let dialogues = [
-            { characterName: "Léo", text: "Regarde, qu'est-ce que c'est ?" }
-        ];
+        let characters = presetCharacters.map(c => ({ ...c }));
+        let dialogues = [{ characterName: "Léo", text: "Regarde, qu'est-ce que c'est ?" }];
         let textEnabled = false;
         let savedPanels = [];
+        let promptLang = 'fr';
 
-        // Copie universelle
-        function copyTextToClipboard(textToCopy) {
-            if (!textToCopy) return false;
-            const textArea = document.createElement("textarea");
-            textArea.value = textToCopy;
-            textArea.style.top = "0";
-            textArea.style.left = "0";
-            textArea.style.position = "fixed";
-            textArea.style.opacity = "0";
+        // ---------- Persistence ----------
+        const LS_KEY = 'bd-generator-state-v1';
+        let ready = false;
 
-            document.body.appendChild(textArea);
-            textArea.focus();
-            textArea.select();
-
-            let successful = false;
-            try {
-                successful = document.execCommand('copy');
-            } catch (err) {
-                console.error("Erreur de copie: ", err);
-            }
-
-            document.body.removeChild(textArea);
-            return successful;
+        function saveState() {
+            if (!ready) return;
+            const snap = {
+                projStyleKey: document.getElementById('proj-style').value,
+                mainCustom:   document.getElementById('proj-style-main-custom').value,
+                styleCustom:  document.getElementById('proj-style-custom').value,
+                styleChecked: styleOptionsList.map(o => ({ id: o.id, checked: o.checked })),
+                shot:      document.getElementById('panel-shot').value,
+                action:    document.getElementById('panel-action').value,
+                lighting:  document.getElementById('panel-lighting').value,
+                textEnabled,
+                recitatif: document.getElementById('panel-recitatif').value,
+                promptLang, characters, dialogues, savedPanels
+            };
+            try { localStorage.setItem(LS_KEY, JSON.stringify(snap)); } catch (e) { /* quota / private mode */ }
         }
 
-        // Initialisation
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(LS_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) { return null; }
+        }
+
+        // ---------- Init ----------
         document.addEventListener('DOMContentLoaded', () => {
+            const snap = loadState();
+            if (snap) {
+                if (Array.isArray(snap.characters) && snap.characters.length) characters = snap.characters;
+                if (Array.isArray(snap.dialogues)) dialogues = snap.dialogues;
+                if (Array.isArray(snap.savedPanels)) savedPanels = snap.savedPanels;
+                if (Array.isArray(snap.styleChecked)) snap.styleChecked.forEach(s => {
+                    const o = styleOptionsList.find(x => x.id === s.id);
+                    if (o) o.checked = !!s.checked;
+                });
+                if (snap.promptLang === 'en' || snap.promptLang === 'fr') promptLang = snap.promptLang;
+                if (typeof snap.textEnabled === 'boolean') textEnabled = snap.textEnabled;
+            }
+
+            renderStyleSelect();
             renderStyleCheckboxes();
             renderCharacterCards();
             renderDialoguesList();
+            renderSequence();
+
+            if (snap) {
+                setValue('proj-style', snap.projStyleKey);
+                setValue('proj-style-main-custom', snap.mainCustom);
+                setValue('proj-style-custom', snap.styleCustom);
+                setValue('panel-shot', snap.shot);
+                setValue('panel-action', snap.action);
+                setValue('panel-lighting', snap.lighting);
+                setValue('panel-recitatif', snap.recitatif);
+            }
+
+            document.getElementById('enable-text-toggle').checked = textEnabled;
+            applyTextSectionState();
+            applyLangButtons();
             toggleMainStyleCustom();
+
+            ready = true;
             updateAll();
         });
 
-        function toggleTextSection() {
-            textEnabled = document.getElementById('enable-text-toggle').checked;
-            const container = document.getElementById('text-section-container');
-            if (textEnabled) {
-                container.classList.remove('opacity-50', 'pointer-events-none');
-            } else {
-                container.classList.add('opacity-50', 'pointer-events-none');
-            }
-            updateAll();
+        function setValue(id, val) {
+            if (val === undefined || val === null) return;
+            const el = document.getElementById(id);
+            if (el) el.value = val;
+        }
+
+        // ---------- Rendering ----------
+        function renderStyleSelect() {
+            document.getElementById('proj-style').innerHTML = styleBaseOptions
+                .map(o => `<option value="${o.key}">${escapeHtml(o.label)}</option>`).join('');
         }
 
         function toggleMainStyleCustom() {
-            const styleSelect = document.getElementById('proj-style').value;
-            const customContainer = document.getElementById('main-style-custom-container');
-            if (styleSelect === 'custom') {
-                customContainer.classList.remove('hidden');
-            } else {
-                customContainer.classList.add('hidden');
-            }
+            const isCustom = document.getElementById('proj-style').value === 'custom';
+            document.getElementById('main-style-custom-container').hidden = !isCustom;
         }
 
         function renderStyleCheckboxes() {
-            const container = document.getElementById('style-checkboxes-container');
-            container.innerHTML = styleOptionsList.map(opt => `
-                <label class="inline-flex items-center text-xs font-semibold select-none cursor-pointer hover:text-purple-900">
-                    <input type="checkbox" id="${opt.id}" ${opt.checked ? 'checked' : ''} onchange="toggleStyleOption('${opt.id}')" class="rounded border-black text-purple-600 focus:ring-purple-500 mr-1.5 h-3.5 w-3.5">
-                    ${opt.label}
-                </label>
-            `).join('');
+            document.getElementById('style-checkboxes-container').innerHTML = styleOptionsList.map(opt => `
+                <label>
+                    <input type="checkbox" id="${opt.id}" ${opt.checked ? 'checked' : ''} onchange="toggleStyleOption('${opt.id}')">
+                    ${escapeHtml(opt.label)}
+                </label>`).join('');
         }
 
         function toggleStyleOption(id) {
             const opt = styleOptionsList.find(o => o.id === id);
-            if (opt) {
-                opt.checked = !opt.checked;
-            }
+            if (opt) opt.checked = !opt.checked;
             updateAll();
         }
 
         function addCharacter() {
-            const newChar = {
-                name: `Perso ${characters.length + 1}`,
-                age: "adolescent de 18 ans",
-                face: "cheveux foncés, visage athlétique",
-                outfit: "veste noire, t-shirt blanc",
-                expression: "debout calmement",
-                active: true
-            };
-            characters.push(newChar);
+            characters.push({
+                name: `Perso ${characters.length + 1}`, age: "adolescent de 18 ans",
+                face: "cheveux foncés, visage athlétique", outfit: "veste noire, t-shirt blanc",
+                expression: "debout calmement", active: true
+            });
             renderCharacterCards();
             renderDialoguesList();
             updateAll();
@@ -351,10 +667,7 @@
         }
 
         function removeCharacter(index) {
-            if (characters.length <= 1) {
-                showToast("Gardez au moins un personnage !");
-                return;
-            }
+            if (characters.length <= 1) { showToast("Gardez au moins un personnage !"); return; }
             characters.splice(index, 1);
             renderCharacterCards();
             renderDialoguesList();
@@ -380,262 +693,280 @@
         }
 
         function renderCharacterCards() {
-            const container = document.getElementById('characters-container');
-            container.innerHTML = characters.map((char, i) => `
-                <div class="p-3.5 bg-slate-50 border-2 border-black rounded-lg space-y-2 relative">
-                    <div class="flex justify-between items-center border-b border-slate-200 pb-1.5">
-                        <span class="font-extrabold text-xs bg-amber-200 text-amber-900 px-2 py-0.5 rounded border border-amber-400">
-                            Perso #${i + 1}
-                        </span>
-                        ${characters.length > 1 ? `
-                            <button onclick="removeCharacter(${i})" class="text-red-500 hover:text-red-700 text-xs font-bold flex items-center">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5 mr-0.5"></i> Supprimer
-                            </button>
-                        ` : ''}
+            document.getElementById('characters-container').innerHTML = characters.map((char, i) => `
+                <div class="char-card">
+                    <div class="char-card-head">
+                        <span class="char-num">Perso #${i + 1}</span>
+                        ${characters.length > 1 ? `<button class="btn-icon danger" style="font-size:.7rem;display:inline-flex;align-items:center;gap:.2rem" onclick="removeCharacter(${i})">${icon('trash')} Supprimer</button>` : ''}
                     </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div class="char-grid">
                         <div>
-                            <label class="block text-[10px] font-bold uppercase mb-0.5">Nom / Prénom</label>
-                            <input type="text" value="${char.name}" oninput="updateCharacterData(${i}, 'name', this.value)" class="w-full p-1.5 border border-black rounded text-xs bg-white font-semibold">
+                            <label class="lbl lbl-xs">Nom / Prénom</label>
+                            <input type="text" class="inp inp-sm" style="font-weight:600" value="${escapeHtml(char.name)}" oninput="updateCharacterData(${i}, 'name', this.value)">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase mb-0.5">Âge & Genre</label>
-                            <input type="text" value="${char.age}" oninput="updateCharacterData(${i}, 'age', this.value)" class="w-full p-1.5 border border-black rounded text-xs bg-white">
+                            <label class="lbl lbl-xs">Âge &amp; Genre</label>
+                            <input type="text" class="inp inp-sm" value="${escapeHtml(char.age)}" oninput="updateCharacterData(${i}, 'age', this.value)">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase mb-0.5">Visage & Cheveux</label>
-                            <input type="text" value="${char.face}" oninput="updateCharacterData(${i}, 'face', this.value)" class="w-full p-1.5 border border-black rounded text-xs bg-white">
+                            <label class="lbl lbl-xs">Visage &amp; Cheveux</label>
+                            <input type="text" class="inp inp-sm" value="${escapeHtml(char.face)}" oninput="updateCharacterData(${i}, 'face', this.value)">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase mb-0.5">Tenue fixe</label>
-                            <input type="text" value="${char.outfit}" oninput="updateCharacterData(${i}, 'outfit', this.value)" class="w-full p-1.5 border border-black rounded text-xs bg-white">
+                            <label class="lbl lbl-xs">Tenue fixe</label>
+                            <input type="text" class="inp inp-sm" value="${escapeHtml(char.outfit)}" oninput="updateCharacterData(${i}, 'outfit', this.value)">
                         </div>
                     </div>
-                </div>
-            `).join('');
+                </div>`).join('');
 
             renderActiveSelector();
             renderCharacterExpressions();
-            lucide.createIcons();
         }
 
         function renderActiveSelector() {
-            const selector = document.getElementById('active-characters-selector');
-            selector.innerHTML = characters.map((char, i) => `
-                <label class="inline-flex items-center bg-white px-2.5 py-1 rounded border-2 border-black cursor-pointer text-xs font-bold select-none ${char.active ? 'bg-amber-300 text-black' : 'opacity-60 bg-slate-100'}">
-                    <input type="checkbox" ${char.active ? 'checked' : ''} onchange="toggleCharacterActive(${i})" class="hidden">
-                    <span class="mr-1.5">${char.active ? '✓' : '○'}</span>
-                    ${char.name || 'Perso ' + (i + 1)}
-                </label>
-            `).join('');
+            document.getElementById('active-characters-selector').innerHTML = characters.map((char, i) => `
+                <label class="chip ${char.active ? 'active' : ''}">
+                    <input type="checkbox" class="sr-only" ${char.active ? 'checked' : ''} onchange="toggleCharacterActive(${i})">
+                    <span aria-hidden="true">${char.active ? '✓' : '○'}</span>
+                    <span>${escapeHtml(char.name || ('Perso ' + (i + 1)))}</span>
+                </label>`).join('');
         }
 
         function renderCharacterExpressions() {
             const container = document.getElementById('character-expressions-container');
-            const activeChars = characters.map((char, index) => ({ char, index })).filter(item => item.char.active);
+            const activeChars = characters.map((char, index) => ({ char, index })).filter(x => x.char.active);
 
             if (activeChars.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-500 italic">Aucun personnage sélectionné pour cette case.</p>`;
+                container.innerHTML = `<p class="muted-note" style="font-style:italic">Aucun personnage sélectionné pour cette case.</p>`;
                 return;
             }
-
             container.innerHTML = activeChars.map(item => `
-                <div class="flex items-center gap-2 bg-white p-2 rounded border border-black">
-                    <span class="text-xs font-extrabold text-black min-w-[80px] bg-amber-200 px-2 py-1 rounded border border-black truncate">
-                        ${item.char.name || 'Perso ' + (item.index + 1)}
-                    </span>
-                    <input type="text"
-                        value="${item.char.expression || ''}"
+                <div class="row">
+                    <span class="name-pill">${escapeHtml(item.char.name || ('Perso ' + (item.index + 1)))}</span>
+                    <input type="text" class="inp inp-sm grow" value="${escapeHtml(item.char.expression || '')}"
                         placeholder="ex : a l'air choqué, pointe la carte du doigt..."
-                        oninput="updateCharacterData(${item.index}, 'expression', this.value)"
-                        class="w-full p-1.5 border border-black rounded text-xs font-medium">
-                </div>
-            `).join('');
+                        oninput="updateCharacterData(${item.index}, 'expression', this.value)">
+                </div>`).join('');
         }
 
-        // MANAGEMENT DES DIALOGUES MULTIPLES
+        // ---------- Dialogues ----------
         function addDialogueLine() {
             const activeChars = characters.filter(c => c.active);
-            const defaultName = activeChars.length > 0 ? activeChars[0].name : "Personnage";
-            dialogues.push({ characterName: defaultName, text: "" });
+            dialogues.push({ characterName: activeChars.length ? activeChars[0].name : "Personnage", text: "" });
             renderDialoguesList();
             updateAll();
         }
-
-        function removeDialogueLine(index) {
-            dialogues.splice(index, 1);
-            renderDialoguesList();
-            updateAll();
-        }
-
-        function updateDialogueData(index, field, value) {
-            dialogues[index][field] = value;
-            updateAll();
-        }
+        function removeDialogueLine(index) { dialogues.splice(index, 1); renderDialoguesList(); updateAll(); }
+        function updateDialogueData(index, field, value) { dialogues[index][field] = value; updateAll(); }
 
         function renderDialoguesList() {
             const container = document.getElementById('dialogues-list-container');
             const activeChars = characters.filter(c => c.active);
 
             if (dialogues.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-400 italic">Aucune bulle de dialogue ajoutée.</p>`;
+                container.innerHTML = `<p class="muted-note" style="font-style:italic">Aucune bulle de dialogue ajoutée.</p>`;
                 return;
             }
-
-            container.innerHTML = dialogues.map((d, index) => `
-                <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded border border-black">
-                    <select onchange="updateDialogueData(${index}, 'characterName', this.value)" class="p-1 border border-black rounded text-xs font-bold bg-white max-w-[110px]">
-                        ${activeChars.map(c => `
-                            <option value="${c.name}" ${d.characterName === c.name ? 'selected' : ''}>${c.name}</option>
-                        `).join('')}
-                        ${!activeChars.some(c => c.name === d.characterName) ? `<option value="${d.characterName}" selected>${d.characterName}</option>` : ''}
+            container.innerHTML = dialogues.map((d, index) => {
+                const options = activeChars.map(c =>
+                    `<option value="${escapeHtml(c.name)}" ${d.characterName === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+                ).join('');
+                const orphan = !activeChars.some(c => c.name === d.characterName)
+                    ? `<option value="${escapeHtml(d.characterName)}" selected>${escapeHtml(d.characterName)}</option>` : '';
+                return `
+                <div class="row slate">
+                    <select class="inp inp-sm" style="max-width:110px;font-weight:700" onchange="updateDialogueData(${index}, 'characterName', this.value)">
+                        ${options}${orphan}
                     </select>
-                    <input type="text" value="${d.text}" placeholder="Texte de la bulle..." oninput="updateDialogueData(${index}, 'text', this.value)" class="w-full p-1 border border-black rounded text-xs bg-white">
-                    <button onclick="removeDialogueLine(${index})" class="text-red-500 hover:text-red-700 p-1 font-bold">
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-            `).join('');
-
-            lucide.createIcons();
+                    <input type="text" class="inp inp-sm grow" value="${escapeHtml(d.text)}" placeholder="Texte de la bulle..." oninput="updateDialogueData(${index}, 'text', this.value)">
+                    <button class="btn-icon danger" title="Supprimer" onclick="removeDialogueLine(${index})">${icon('x')}</button>
+                </div>`;
+            }).join('');
         }
 
-        // Génération du Prompt en direct
+        // ---------- Text section toggle ----------
+        function toggleTextSection() {
+            textEnabled = document.getElementById('enable-text-toggle').checked;
+            applyTextSectionState();
+            updateAll();
+        }
+        function applyTextSectionState() {
+            document.getElementById('text-section-container').classList.toggle('disabled-section', !textEnabled);
+        }
+
+        // ---------- Language ----------
+        function setLang(lang) {
+            promptLang = lang;
+            applyLangButtons();
+            updateAll();
+        }
+        function applyLangButtons() {
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === promptLang));
+            document.getElementById('lang-note').textContent = promptLang === 'en'
+                ? "La structure du prompt est en anglais ; le texte que vous saisissez reste tel quel."
+                : "Astuce : les modèles d'images comprennent souvent mieux l'anglais (bouton EN).";
+        }
+
+        // ---------- Prompt generation ----------
         function getGeneratedPrompt() {
-            // 0. Style Graphique (Global)
-            const styleSelect = document.getElementById('proj-style').value;
-            const mainCustomInput = document.getElementById('proj-style-main-custom').value.trim();
+            const key = document.getElementById('proj-style').value;
+            const mainCustom = document.getElementById('proj-style-main-custom').value.trim();
             const styleCustom = document.getElementById('proj-style-custom').value.trim();
 
-            let baseStyle = styleSelect === 'custom' ? (mainCustomInput || 'Style de case de bande dessinée') : styleSelect;
-
-            let selectedStyleTokens = styleOptionsList.filter(o => o.checked).map(o => o.promptFr);
-            if (styleCustom) selectedStyleTokens.push(styleCustom);
-
-            let fullStyle = baseStyle;
-            if (selectedStyleTokens.length > 0) {
-                fullStyle = fullStyle ? `${fullStyle}, ${selectedStyleTokens.join(', ')}` : selectedStyleTokens.join(', ');
+            let baseStyle;
+            if (key === 'custom') {
+                baseStyle = mainCustom || t('Style de case de bande dessinée', 'comic book panel style');
+            } else {
+                const o = styleBaseOptions.find(x => x.key === key);
+                baseStyle = o ? o[promptLang] : '';
             }
 
-            // 1. ADN et Poses/Expressions des personnages actifs
-            const activeChars = characters.filter(c => c.active);
-            let charChunks = [];
+            const tokens = styleOptionsList.filter(o => o.checked).map(o => o[promptLang]);
+            if (styleCustom) tokens.push(styleCustom);
+            let fullStyle = baseStyle;
+            if (tokens.length) fullStyle = fullStyle ? `${fullStyle}, ${tokens.join(', ')}` : tokens.join(', ');
 
-            if (activeChars.length > 0) {
+            const activeChars = characters.filter(c => c.active);
+            let charChunks;
+            if (activeChars.length) {
                 charChunks = activeChars.map(c => {
-                    const name = c.name || 'Personnage';
-                    const age = c.age || 'personne';
+                    const name = c.name || t('Personnage', 'Character');
+                    const age = c.age || t('personne', 'person');
+                    if (promptLang === 'en') {
+                        const face = c.face ? ` with ${c.face}` : '';
+                        const outfit = c.outfit ? `, wearing ${c.outfit}` : '';
+                        const expression = c.expression ? `, ${c.expression}` : '';
+                        return `${name}, a ${age}${face}${outfit}${expression}`;
+                    }
                     const face = c.face ? ` avec ${c.face}` : '';
                     const outfit = c.outfit ? `, portant ${c.outfit}` : '';
                     const expression = c.expression ? `, ${c.expression}` : '';
                     return `${name}, un(e) ${age}${face}${outfit}${expression}`;
                 });
             } else {
-                charChunks.push("une scène mystérieuse sans personnages principaux");
+                charChunks = [t("une scène mystérieuse sans personnages principaux", "a mysterious scene with no main characters")];
             }
 
-            // 2. Configuration globale de la Case
-            const shot = document.getElementById('panel-shot').value;
+            const shotRaw = document.getElementById('panel-shot').value;
+            const shot = promptLang === 'en' ? (shotMap[shotRaw] || shotRaw) : shotRaw;
             const action = document.getElementById('panel-action').value;
             const lighting = document.getElementById('panel-lighting').value;
 
-            // Assemblage chronologique
-            let parts = [];
+            const parts = [];
             if (fullStyle) parts.push(fullStyle);
-            parts.push(charChunks.join(' ET '));
+            parts.push(charChunks.join(t(' ET ', ' AND ')));
             if (shot) parts.push(shot);
             if (action) parts.push(action);
             if (lighting) parts.push(lighting);
 
-            // 3. Intégration du Texte si activé
             if (textEnabled) {
                 const recitatif = document.getElementById('panel-recitatif').value.trim();
-                if (recitatif) {
-                    parts.push(`Cartouche de récitatif avec le texte "${recitatif}"`);
-                }
-
+                if (recitatif) parts.push(t(`Cartouche de récitatif avec le texte "${recitatif}"`, `narration caption box reading "${recitatif}"`));
                 const activeDialogues = dialogues.filter(d => d.text.trim() !== '');
-                if (activeDialogues.length > 0) {
-                    const dialTexts = activeDialogues.map(d => `Bulle de dialogue de ${d.characterName} : "${d.text.trim()}"`);
+                if (activeDialogues.length) {
+                    const dialTexts = activeDialogues.map(d => t(
+                        `Bulle de dialogue de ${d.characterName} : "${d.text.trim()}"`,
+                        `speech bubble from ${d.characterName}: "${d.text.trim()}"`
+                    ));
                     parts.push(dialTexts.join(', '));
                 }
             }
-
             return parts.filter(p => p.trim() !== '').join('. ') + '.';
         }
 
         function updateAll() {
-            const promptText = getGeneratedPrompt();
-            document.getElementById('generated-prompt').textContent = promptText;
+            document.getElementById('generated-prompt').textContent = getGeneratedPrompt();
+            saveState();
         }
 
-        function copyCurrentPrompt() {
-            const promptText = getGeneratedPrompt();
-            if (copyTextToClipboard(promptText)) {
-                showToast("Prompt copié dans le presse-papier !");
-            } else {
-                showToast("Erreur lors de la copie.");
-            }
+        // ---------- Clipboard ----------
+        async function copyTextToClipboard(text) {
+            if (!text) return false;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                }
+            } catch (e) { /* fall back below */ }
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.top = '0'; ta.style.left = '0'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.focus(); ta.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            return ok;
         }
 
+        async function copyCurrentPrompt() {
+            const ok = await copyTextToClipboard(getGeneratedPrompt());
+            showToast(ok ? "Prompt copié dans le presse-papier !" : "Erreur lors de la copie.");
+        }
+        async function copySinglePrompt(index) {
+            const panel = savedPanels[index];
+            if (!panel) return;
+            const ok = await copyTextToClipboard(panel.prompt);
+            if (ok) showToast("Prompt de la case copié !");
+        }
+        async function copyAllPrompts() {
+            if (!savedPanels.length) { showToast("Aucune case à copier."); return; }
+            const text = savedPanels.map((p, i) => `Case ${i + 1} (${p.shot}): ${p.prompt}`).join('\n\n');
+            const ok = await copyTextToClipboard(text);
+            if (ok) showToast("Toute la séquence copiée !");
+        }
+
+        // ---------- Sequence ----------
         function savePanelToSequence() {
-            const prompt = getGeneratedPrompt();
-            const shot = document.getElementById('panel-shot').value;
-
-            savedPanels.push({
-                id: Date.now(),
-                shot: shot,
-                prompt: prompt
-            });
-
+            savedPanels.push({ shot: document.getElementById('panel-shot').value, prompt: getGeneratedPrompt() });
             renderSequence();
+            saveState();
             showToast("Case ajoutée à la séquence !");
         }
 
         function renderSequence() {
             const list = document.getElementById('saved-panels-list');
             document.getElementById('saved-count').textContent = savedPanels.length;
-
             if (savedPanels.length === 0) {
-                list.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-4">Aucune case enregistrée pour l'instant.</p>`;
+                list.innerHTML = `<p class="empty">Aucune case enregistrée pour l'instant.</p>`;
                 return;
             }
-
             list.innerHTML = savedPanels.map((item, index) => `
-                <div class="bg-slate-50 p-2 rounded border border-slate-300 flex justify-between items-center text-xs">
-                    <div class="truncate mr-2">
-                        <span class="font-bold">Case #${index + 1} (${item.shot})</span>
-                        <p class="text-[10px] text-slate-500 truncate font-mono">${item.prompt}</p>
+                <div class="seq-item">
+                    <div class="meta grow">
+                        <strong>Case #${index + 1} (${escapeHtml(item.shot)})</strong>
+                        <p>${escapeHtml(item.prompt)}</p>
                     </div>
-                    <button onclick="copySinglePrompt('${encodeURIComponent(item.prompt)}')" class="text-indigo-600 hover:text-indigo-800 p-1 font-bold">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-            `).join('');
-
-            lucide.createIcons();
-        }
-
-        function copySinglePrompt(encoded) {
-            const prompt = decodeURIComponent(encoded);
-            if (copyTextToClipboard(prompt)) {
-                showToast("Prompt de la case copié !");
-            }
+                    <button class="btn-icon copy" title="Copier cette case" onclick="copySinglePrompt(${index})">${icon('copy')}</button>
+                </div>`).join('');
         }
 
         function clearSequence() {
+            if (savedPanels.length && !confirm("Vider toute la séquence de cases ?")) return;
             savedPanels = [];
             renderSequence();
+            saveState();
         }
 
+        function downloadSequence() {
+            if (!savedPanels.length) { showToast("Aucune case à exporter."); return; }
+            const content = savedPanels.map((p, i) => `# Case ${i + 1} (${p.shot})\n${p.prompt}`).join('\n\n');
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'sequence-bd.txt';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // ---------- Toast ----------
+        let toastTimer = null;
         function showToast(msg) {
             const toast = document.getElementById('toast');
             document.getElementById('toast-message').textContent = msg;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 2500);
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
         }
     </script>
 </body>
