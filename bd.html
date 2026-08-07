@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Personnage & Case BD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .comic-border {
+            border: 3px solid #000;
+            box-shadow: 4px 4px 0px #000;
+        }
+        .comic-border-sm {
+            border: 2px solid #000;
+            box-shadow: 2px 2px 0px #000;
+        }
+        .comic-border-lg {
+            border: 4px solid #000;
+            box-shadow: 6px 6px 0px #000;
+        }
+    </style>
+</head>
+<body class="bg-amber-50 text-slate-900 min-h-screen pb-12 font-sans">
+
+    <header class="bg-amber-400 border-b-4 border-black p-4 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <span class="bg-black text-amber-400 p-2 rounded-lg font-black text-xl border-2 border-black">BD</span>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-black uppercase tracking-wide text-black leading-tight">Générateur Persos & Case BD</h1>
+                    <p class="text-xs font-bold text-black/70">Créez des prompts multi-personnages cohérents case par case</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="toast" class="fixed bottom-5 right-5 bg-black text-amber-400 font-bold px-4 py-3 rounded-lg border-2 border-amber-400 shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center">
+        <i data-lucide="check-circle-2" class="w-5 h-5 mr-2"></i>
+        <span id="toast-message">Prompt copié !</span>
+    </div>
+
+    <main class="max-w-6xl mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <div class="lg:col-span-7 space-y-6">
+
+            <div class="bg-white p-5 rounded-xl comic-border">
+                <div class="flex justify-between items-center mb-4 border-b-2 border-black pb-2">
+                    <h2 class="text-lg font-black uppercase flex items-center">
+                        <i data-lucide="palette" class="mr-2 text-purple-600"></i> 0. Style Graphique BD (Projet)
+                    </h2>
+                    <span class="text-xs bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded border border-purple-300">Global</span>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-1">Style de Dessin Principal</label>
+                        <select id="proj-style" onchange="toggleMainStyleCustom(); updateAll();" class="w-full p-2 border-2 border-black rounded-lg text-sm bg-slate-50 font-medium focus:bg-white">
+                            <option value="Case de bande dessinée, style ligne claire, BD franco-belge, traits d'encre nets, couleurs en aplat">BD Franco-Belge (Ligne Claire)</option>
+                            <option value="Case de manga, style shonen japonais, trames, ombrages dynamiques à l'encre, noir et blanc">Manga Shonen (Noir & Blanc)</option>
+                            <option value="Case de comics, style comics américain des années 90, contours très marqués, couleurs vibrantes">Comics Américain (Rétro)</option>
+                            <option value="Case de webtoon, peinture numérique vibrante, éclairage doux">Webtoon Moderne</option>
+                            <option value="custom">Personnalisé...</option>
+                        </select>
+                    </div>
+
+                    <div id="main-style-custom-container" class="hidden">
+                        <label class="block text-xs font-bold uppercase mb-1 text-purple-900">Précisez le style principal personnalisé</label>
+                        <input type="text" id="proj-style-main-custom" placeholder="ex : Case de BD dark fantasy, style encre gothique" oninput="updateAll()" class="w-full p-2 border-2 border-black rounded-lg text-sm bg-purple-50 focus:bg-white font-medium">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-2">Détails de Style (Cochez plusieurs options) :</label>
+                        <div id="style-checkboxes-container" class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 bg-slate-50 border-2 border-black rounded-lg">
+                            </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-1">Autre détail de style complémentaire (facultatif)</label>
+                        <input type="text" id="proj-style-custom" placeholder="ex : effet peinture à l'huile, éclairage néon futuriste" oninput="updateAll()" class="w-full p-2 border-2 border-black rounded-lg text-sm bg-slate-50 focus:bg-white">
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl comic-border">
+                <div class="flex justify-between items-center mb-4 border-b-2 border-black pb-2">
+                    <h2 class="text-lg font-black uppercase flex items-center">
+                        <i data-lucide="users" class="mr-2 text-amber-500"></i> 1. ADN des Personnages
+                    </h2>
+                    <button onclick="addCharacter()" class="comic-border-sm bg-amber-400 hover:bg-amber-300 text-black px-2.5 py-1 rounded text-xs font-bold flex items-center">
+                        <i data-lucide="plus" class="w-3.5 h-3.5 mr-1"></i> Ajouter un Personnage
+                    </button>
+                </div>
+
+                <div id="characters-container" class="space-y-4">
+                    </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl comic-border">
+                <div class="flex justify-between items-center mb-4 border-b-2 border-black pb-2">
+                    <h2 class="text-lg font-black uppercase flex items-center">
+                        <i data-lucide="camera" class="mr-2 text-indigo-600"></i> 2. Configuration de la Case
+                    </h2>
+                    <span class="text-xs bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded border border-indigo-300">Variable</span>
+                </div>
+
+                <div class="space-y-4">
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-1.5">Personnages présents dans la case :</label>
+                        <div id="active-characters-selector" class="flex flex-wrap gap-2 p-2.5 bg-slate-50 border-2 border-black rounded-lg min-h-[42px]">
+                            </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-1">Plan / Cadrage</label>
+                        <select id="panel-shot" onchange="updateAll()" class="w-full p-2 border-2 border-black rounded-lg text-sm font-medium">
+                            <option value="Plan moyen">Plan Moyen</option>
+                            <option value="Gros plan">Gros Plan</option>
+                            <option value="Plan d'ensemble">Plan d'Ensemble</option>
+                            <option value="Plan à deux">Plan à Deux</option>
+                            <option value="Vue de dos">Vue de dos</option>
+                            <option value="Contre-plongée">Contre-plongée</option>
+                            <option value="Plongée">Plongée</option>
+                        </select>
+                    </div>
+
+                    <div class="p-3 bg-amber-50/60 border-2 border-black rounded-lg space-y-2">
+                        <label class="block text-xs font-bold uppercase text-amber-900">
+                            Expressions & Poses par Personnage :
+                        </label>
+                        <div id="character-expressions-container" class="space-y-2">
+                            </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-1">Action & Décor</label>
+                        <textarea id="panel-action" rows="2" oninput="updateAll()" placeholder="ex : debout dans une bibliothèque poussiéreuse entourée de vieilles étagères en bois" class="w-full p-2 border-2 border-black rounded-lg text-sm font-mono">debout dans une bibliothèque poussiéreuse avec des étagères en bois</textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase mb-1">Éclairage / Lumière</label>
+                        <input type="text" id="panel-lighting" value="éclairage chaud et chaleureux" oninput="updateAll()" placeholder="ex : écran bleu lumineux, ombres dramatiques" class="w-full p-2 border-2 border-black rounded-lg text-sm">
+                    </div>
+
+                    <div class="pt-4 border-t-2 border-black space-y-3">
+                        <div class="flex items-center justify-between bg-amber-100 p-2.5 rounded-lg border-2 border-black">
+                            <label class="inline-flex items-center font-black text-xs uppercase cursor-pointer select-none">
+                                <input type="checkbox" id="enable-text-toggle" onchange="toggleTextSection()" class="w-4 h-4 text-amber-600 rounded border-black focus:ring-amber-500 mr-2">
+                                Activer le texte (Cartouche & Dialogues)
+                            </label>
+                            <span class="text-[10px] font-bold text-amber-800 bg-amber-200 px-2 py-0.5 rounded border border-amber-400">Optionnel</span>
+                        </div>
+
+                        <div id="text-section-container" class="space-y-3 opacity-50 pointer-events-none transition-all duration-200">
+                            <div>
+                                <label class="block text-xs font-bold uppercase mb-1">Cartouche (Récitatif de narration)</label>
+                                <input type="text" id="panel-recitatif" value="Le manoir abandonné..." oninput="updateAll()" placeholder="ex : Plus tard ce soir-là..." class="w-full p-2 border-2 border-black rounded-lg text-sm bg-yellow-50">
+                            </div>
+
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <label class="block text-xs font-bold uppercase">Bulles de dialogue par personnage :</label>
+                                    <button onclick="addDialogueLine()" class="comic-border-sm bg-amber-300 hover:bg-amber-400 text-black px-2 py-0.5 rounded text-xs font-bold flex items-center">
+                                        <i data-lucide="plus" class="w-3 h-3 mr-1"></i> Ajouter un dialogue
+                                    </button>
+                                </div>
+                                <div id="dialogues-list-container" class="space-y-2">
+                                    </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="lg:col-span-5 space-y-6">
+
+            <div class="bg-white p-5 rounded-xl comic-border space-y-4">
+                <div class="flex justify-between items-center border-b-2 border-black pb-2">
+                    <h3 class="font-black uppercase text-base flex items-center">
+                        <i data-lucide="sparkles" class="mr-2 text-amber-500"></i> Prompt Case Généré
+                    </h3>
+                </div>
+
+                <div id="generated-prompt" class="bg-slate-900 text-emerald-400 p-3.5 rounded-lg text-xs font-mono break-words border-2 border-black leading-relaxed min-h-[100px] select-all cursor-pointer">
+                    --
+                </div>
+
+                <div class="space-y-2 pt-1">
+                    <button onclick="copyCurrentPrompt()" class="w-full comic-border-lg bg-yellow-300 hover:bg-yellow-400 active:translate-y-0.5 active:translate-x-0.5 text-black font-black py-3.5 px-4 rounded-xl text-sm uppercase tracking-wider flex justify-center items-center gap-2 transition-all transform hover:-translate-y-0.5">
+                        <i data-lucide="copy" class="w-5 h-5 text-black"></i> Copier le Prompt
+                    </button>
+                    <p class="text-center text-[11px] font-extrabold text-slate-600 bg-slate-100 py-1.5 px-2 rounded-lg border border-slate-300">
+                        📋 À coller dans le générateur d'images de votre choix (Midjourney, DALL-E, Stable Diffusion, Leonardo...)
+                    </p>
+                </div>
+
+                <button onclick="savePanelToSequence()" class="w-full comic-border-sm bg-black text-amber-400 hover:bg-slate-800 font-bold py-2 rounded-lg text-xs uppercase tracking-wider flex justify-center items-center transition">
+                    <i data-lucide="plus-square" class="w-4 h-4 mr-2"></i> Enregistrer dans la séquence
+                </button>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl comic-border space-y-3">
+                <div class="flex justify-between items-center border-b-2 border-black pb-2">
+                    <h3 class="font-black uppercase text-xs text-slate-700 flex items-center">
+                        <i data-lucide="layers" class="mr-1"></i> Séquence de Cases (<span id="saved-count">0</span>)
+                    </h3>
+                    <button onclick="clearSequence()" class="text-[10px] text-red-600 font-bold hover:underline">Vider</button>
+                </div>
+
+                <div id="saved-panels-list" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
+                    <p class="text-xs text-slate-400 italic text-center py-4">Aucune case enregistrée pour l'instant.</p>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <script>
+        // Options de style
+        const styleOptionsList = [
+            { id: "opt-watercolor", label: "Couleurs aquarelle", promptFr: "texture aquarelle", checked: false },
+            { id: "opt-hatching", label: "Hachures / Ombrages à l'encre", promptFr: "hachures détaillées à l'encre", checked: true },
+            { id: "opt-retro", label: "Palette de couleurs rétro", promptFr: "palette de couleurs rétro", checked: true },
+            { id: "opt-bold-lines", label: "Traits noirs très appuyés", promptFr: "contours noirs très marqués", checked: false },
+            { id: "opt-noir", label: "Ambiance film noir / sombres contrastes", promptFr: "éclairage dramatique film noir avec ombres profondes", checked: false },
+            { id: "opt-screentone", label: "Trames de manga (Screentone)", promptFr: "motif de trames manga", checked: false },
+            { id: "opt-grained-paper", label: "Effet papier grainé vintage", promptFr: "texture papier vintage", checked: false },
+            { id: "opt-flat-color", label: "Aplats de couleurs vives", promptFr: "couleurs vives en aplat", checked: false },
+            { id: "opt-pencil", label: "Effet crayonné visible", promptFr: "détails de dessin au crayon", checked: false }
+        ];
+
+        // Banques de données pour les personnages
+        const presetCharacters = [
+            {
+                name: "Léo",
+                age: "adolescent de 17 ans",
+                face: "cheveux bruns ébouriffés, lunettes rondes",
+                outfit: "manteau beige oversize, écharpe rouge",
+                expression: "a l'air intrigué",
+                active: true
+            },
+            {
+                name: "Maya",
+                age: "adolescente de 16 ans",
+                face: "carré roux court, taches de rousseur",
+                outfit: "sweat à capuche jaune, veste en jean bleue",
+                expression: "pointe quelque chose du doigt avec surprise",
+                active: true
+            }
+        ];
+
+        let characters = [...presetCharacters];
+        let dialogues = [
+            { characterName: "Léo", text: "Regarde, qu'est-ce que c'est ?" }
+        ];
+        let textEnabled = false;
+        let savedPanels = [];
+
+        // Copie universelle
+        function copyTextToClipboard(textToCopy) {
+            if (!textToCopy) return false;
+            const textArea = document.createElement("textarea");
+            textArea.value = textToCopy;
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.position = "fixed";
+            textArea.style.opacity = "0";
+
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            let successful = false;
+            try {
+                successful = document.execCommand('copy');
+            } catch (err) {
+                console.error("Erreur de copie: ", err);
+            }
+
+            document.body.removeChild(textArea);
+            return successful;
+        }
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', () => {
+            renderStyleCheckboxes();
+            renderCharacterCards();
+            renderDialoguesList();
+            toggleMainStyleCustom();
+            updateAll();
+        });
+
+        function toggleTextSection() {
+            textEnabled = document.getElementById('enable-text-toggle').checked;
+            const container = document.getElementById('text-section-container');
+            if (textEnabled) {
+                container.classList.remove('opacity-50', 'pointer-events-none');
+            } else {
+                container.classList.add('opacity-50', 'pointer-events-none');
+            }
+            updateAll();
+        }
+
+        function toggleMainStyleCustom() {
+            const styleSelect = document.getElementById('proj-style').value;
+            const customContainer = document.getElementById('main-style-custom-container');
+            if (styleSelect === 'custom') {
+                customContainer.classList.remove('hidden');
+            } else {
+                customContainer.classList.add('hidden');
+            }
+        }
+
+        function renderStyleCheckboxes() {
+            const container = document.getElementById('style-checkboxes-container');
+            container.innerHTML = styleOptionsList.map(opt => `
+                <label class="inline-flex items-center text-xs font-semibold select-none cursor-pointer hover:text-purple-900">
+                    <input type="checkbox" id="${opt.id}" ${opt.checked ? 'checked' : ''} onchange="toggleStyleOption('${opt.id}')" class="rounded border-black text-purple-600 focus:ring-purple-500 mr-1.5 h-3.5 w-3.5">
+                    ${opt.label}
+                </label>
+            `).join('');
+        }
+
+        function toggleStyleOption(id) {
+            const opt = styleOptionsList.find(o => o.id === id);
+            if (opt) {
+                opt.checked = !opt.checked;
+            }
+            updateAll();
+        }
+
+        function addCharacter() {
+            const newChar = {
+                name: `Perso ${characters.length + 1}`,
+                age: "adolescent de 18 ans",
+                face: "cheveux foncés, visage athlétique",
+                outfit: "veste noire, t-shirt blanc",
+                expression: "debout calmement",
+                active: true
+            };
+            characters.push(newChar);
+            renderCharacterCards();
+            renderDialoguesList();
+            updateAll();
+            showToast("Nouveau personnage ajouté !");
+        }
+
+        function removeCharacter(index) {
+            if (characters.length <= 1) {
+                showToast("Gardez au moins un personnage !");
+                return;
+            }
+            characters.splice(index, 1);
+            renderCharacterCards();
+            renderDialoguesList();
+            updateAll();
+        }
+
+        function updateCharacterData(index, field, value) {
+            characters[index][field] = value;
+            if (field === 'name') {
+                renderActiveSelector();
+                renderCharacterExpressions();
+                renderDialoguesList();
+            }
+            updateAll();
+        }
+
+        function toggleCharacterActive(index) {
+            characters[index].active = !characters[index].active;
+            renderActiveSelector();
+            renderCharacterExpressions();
+            renderDialoguesList();
+            updateAll();
+        }
+
+        function renderCharacterCards() {
+            const container = document.getElementById('characters-container');
+            container.innerHTML = characters.map((char, i) => `
+                <div class="p-3.5 bg-slate-50 border-2 border-black rounded-lg space-y-2 relative">
+                    <div class="flex justify-between items-center border-b border-slate-200 pb-1.5">
+                        <span class="font-extrabold text-xs bg-amber-200 text-amber-900 px-2 py-0.5 rounded border border-amber-400">
+                            Perso #${i + 1}
+                        </span>
+                        ${characters.length > 1 ? `
+                            <button onclick="removeCharacter(${i})" class="text-red-500 hover:text-red-700 text-xs font-bold flex items-center">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5 mr-0.5"></i> Supprimer
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase mb-0.5">Nom / Prénom</label>
+                            <input type="text" value="${char.name}" oninput="updateCharacterData(${i}, 'name', this.value)" class="w-full p-1.5 border border-black rounded text-xs bg-white font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase mb-0.5">Âge & Genre</label>
+                            <input type="text" value="${char.age}" oninput="updateCharacterData(${i}, 'age', this.value)" class="w-full p-1.5 border border-black rounded text-xs bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase mb-0.5">Visage & Cheveux</label>
+                            <input type="text" value="${char.face}" oninput="updateCharacterData(${i}, 'face', this.value)" class="w-full p-1.5 border border-black rounded text-xs bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase mb-0.5">Tenue fixe</label>
+                            <input type="text" value="${char.outfit}" oninput="updateCharacterData(${i}, 'outfit', this.value)" class="w-full p-1.5 border border-black rounded text-xs bg-white">
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            renderActiveSelector();
+            renderCharacterExpressions();
+            lucide.createIcons();
+        }
+
+        function renderActiveSelector() {
+            const selector = document.getElementById('active-characters-selector');
+            selector.innerHTML = characters.map((char, i) => `
+                <label class="inline-flex items-center bg-white px-2.5 py-1 rounded border-2 border-black cursor-pointer text-xs font-bold select-none ${char.active ? 'bg-amber-300 text-black' : 'opacity-60 bg-slate-100'}">
+                    <input type="checkbox" ${char.active ? 'checked' : ''} onchange="toggleCharacterActive(${i})" class="hidden">
+                    <span class="mr-1.5">${char.active ? '✓' : '○'}</span>
+                    ${char.name || 'Perso ' + (i + 1)}
+                </label>
+            `).join('');
+        }
+
+        function renderCharacterExpressions() {
+            const container = document.getElementById('character-expressions-container');
+            const activeChars = characters.map((char, index) => ({ char, index })).filter(item => item.char.active);
+
+            if (activeChars.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-500 italic">Aucun personnage sélectionné pour cette case.</p>`;
+                return;
+            }
+
+            container.innerHTML = activeChars.map(item => `
+                <div class="flex items-center gap-2 bg-white p-2 rounded border border-black">
+                    <span class="text-xs font-extrabold text-black min-w-[80px] bg-amber-200 px-2 py-1 rounded border border-black truncate">
+                        ${item.char.name || 'Perso ' + (item.index + 1)}
+                    </span>
+                    <input type="text"
+                        value="${item.char.expression || ''}"
+                        placeholder="ex : a l'air choqué, pointe la carte du doigt..."
+                        oninput="updateCharacterData(${item.index}, 'expression', this.value)"
+                        class="w-full p-1.5 border border-black rounded text-xs font-medium">
+                </div>
+            `).join('');
+        }
+
+        // MANAGEMENT DES DIALOGUES MULTIPLES
+        function addDialogueLine() {
+            const activeChars = characters.filter(c => c.active);
+            const defaultName = activeChars.length > 0 ? activeChars[0].name : "Personnage";
+            dialogues.push({ characterName: defaultName, text: "" });
+            renderDialoguesList();
+            updateAll();
+        }
+
+        function removeDialogueLine(index) {
+            dialogues.splice(index, 1);
+            renderDialoguesList();
+            updateAll();
+        }
+
+        function updateDialogueData(index, field, value) {
+            dialogues[index][field] = value;
+            updateAll();
+        }
+
+        function renderDialoguesList() {
+            const container = document.getElementById('dialogues-list-container');
+            const activeChars = characters.filter(c => c.active);
+
+            if (dialogues.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">Aucune bulle de dialogue ajoutée.</p>`;
+                return;
+            }
+
+            container.innerHTML = dialogues.map((d, index) => `
+                <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded border border-black">
+                    <select onchange="updateDialogueData(${index}, 'characterName', this.value)" class="p-1 border border-black rounded text-xs font-bold bg-white max-w-[110px]">
+                        ${activeChars.map(c => `
+                            <option value="${c.name}" ${d.characterName === c.name ? 'selected' : ''}>${c.name}</option>
+                        `).join('')}
+                        ${!activeChars.some(c => c.name === d.characterName) ? `<option value="${d.characterName}" selected>${d.characterName}</option>` : ''}
+                    </select>
+                    <input type="text" value="${d.text}" placeholder="Texte de la bulle..." oninput="updateDialogueData(${index}, 'text', this.value)" class="w-full p-1 border border-black rounded text-xs bg-white">
+                    <button onclick="removeDialogueLine(${index})" class="text-red-500 hover:text-red-700 p-1 font-bold">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        // Génération du Prompt en direct
+        function getGeneratedPrompt() {
+            // 0. Style Graphique (Global)
+            const styleSelect = document.getElementById('proj-style').value;
+            const mainCustomInput = document.getElementById('proj-style-main-custom').value.trim();
+            const styleCustom = document.getElementById('proj-style-custom').value.trim();
+
+            let baseStyle = styleSelect === 'custom' ? (mainCustomInput || 'Style de case de bande dessinée') : styleSelect;
+
+            let selectedStyleTokens = styleOptionsList.filter(o => o.checked).map(o => o.promptFr);
+            if (styleCustom) selectedStyleTokens.push(styleCustom);
+
+            let fullStyle = baseStyle;
+            if (selectedStyleTokens.length > 0) {
+                fullStyle = fullStyle ? `${fullStyle}, ${selectedStyleTokens.join(', ')}` : selectedStyleTokens.join(', ');
+            }
+
+            // 1. ADN et Poses/Expressions des personnages actifs
+            const activeChars = characters.filter(c => c.active);
+            let charChunks = [];
+
+            if (activeChars.length > 0) {
+                charChunks = activeChars.map(c => {
+                    const name = c.name || 'Personnage';
+                    const age = c.age || 'personne';
+                    const face = c.face ? ` avec ${c.face}` : '';
+                    const outfit = c.outfit ? `, portant ${c.outfit}` : '';
+                    const expression = c.expression ? `, ${c.expression}` : '';
+                    return `${name}, un(e) ${age}${face}${outfit}${expression}`;
+                });
+            } else {
+                charChunks.push("une scène mystérieuse sans personnages principaux");
+            }
+
+            // 2. Configuration globale de la Case
+            const shot = document.getElementById('panel-shot').value;
+            const action = document.getElementById('panel-action').value;
+            const lighting = document.getElementById('panel-lighting').value;
+
+            // Assemblage chronologique
+            let parts = [];
+            if (fullStyle) parts.push(fullStyle);
+            parts.push(charChunks.join(' ET '));
+            if (shot) parts.push(shot);
+            if (action) parts.push(action);
+            if (lighting) parts.push(lighting);
+
+            // 3. Intégration du Texte si activé
+            if (textEnabled) {
+                const recitatif = document.getElementById('panel-recitatif').value.trim();
+                if (recitatif) {
+                    parts.push(`Cartouche de récitatif avec le texte "${recitatif}"`);
+                }
+
+                const activeDialogues = dialogues.filter(d => d.text.trim() !== '');
+                if (activeDialogues.length > 0) {
+                    const dialTexts = activeDialogues.map(d => `Bulle de dialogue de ${d.characterName} : "${d.text.trim()}"`);
+                    parts.push(dialTexts.join(', '));
+                }
+            }
+
+            return parts.filter(p => p.trim() !== '').join('. ') + '.';
+        }
+
+        function updateAll() {
+            const promptText = getGeneratedPrompt();
+            document.getElementById('generated-prompt').textContent = promptText;
+        }
+
+        function copyCurrentPrompt() {
+            const promptText = getGeneratedPrompt();
+            if (copyTextToClipboard(promptText)) {
+                showToast("Prompt copié dans le presse-papier !");
+            } else {
+                showToast("Erreur lors de la copie.");
+            }
+        }
+
+        function savePanelToSequence() {
+            const prompt = getGeneratedPrompt();
+            const shot = document.getElementById('panel-shot').value;
+
+            savedPanels.push({
+                id: Date.now(),
+                shot: shot,
+                prompt: prompt
+            });
+
+            renderSequence();
+            showToast("Case ajoutée à la séquence !");
+        }
+
+        function renderSequence() {
+            const list = document.getElementById('saved-panels-list');
+            document.getElementById('saved-count').textContent = savedPanels.length;
+
+            if (savedPanels.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-4">Aucune case enregistrée pour l'instant.</p>`;
+                return;
+            }
+
+            list.innerHTML = savedPanels.map((item, index) => `
+                <div class="bg-slate-50 p-2 rounded border border-slate-300 flex justify-between items-center text-xs">
+                    <div class="truncate mr-2">
+                        <span class="font-bold">Case #${index + 1} (${item.shot})</span>
+                        <p class="text-[10px] text-slate-500 truncate font-mono">${item.prompt}</p>
+                    </div>
+                    <button onclick="copySinglePrompt('${encodeURIComponent(item.prompt)}')" class="text-indigo-600 hover:text-indigo-800 p-1 font-bold">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function copySinglePrompt(encoded) {
+            const prompt = decodeURIComponent(encoded);
+            if (copyTextToClipboard(prompt)) {
+                showToast("Prompt de la case copié !");
+            }
+        }
+
+        function clearSequence() {
+            savedPanels = [];
+            renderSequence();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
